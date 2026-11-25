@@ -12,6 +12,7 @@ import goal from './goal';
 import goalCheckin from './goal-checkin';
 import resource from './resource';
 import auditEvent from './audit-event';
+import skill from './skill';
 
 export default {
   note,
@@ -28,4 +29,5 @@ export default {
   'goal-checkin': goalCheckin,
   resource,
   'audit-event': auditEvent,
+  skill,
 };

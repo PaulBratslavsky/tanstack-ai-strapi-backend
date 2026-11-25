@@ -10,7 +10,7 @@ export const register = (strapi: Core.Strapi) => {
   strapi.ai.mcp.registerTool({
     name: 'get_briefing',
     title: 'Get Briefing',
-    description: 'Get a compact session briefing with pinned/recent lessons, open retros, open gaps, P0/P1/overdue todos, recent cannot capabilities, enabled standing rules, and a waiting array (red approvals, yellow veto window, exhausted webhooks, stale credentials, missing token permissions). Archived notes are excluded.',
+    description: 'Get a compact session briefing with pinned/recent lessons, open retros, open gaps, P0/P1/overdue todos, recent cannot capabilities, enabled standing rules, skill counts (enabled, and drafts awaiting review; use list_skills and load_skill), and a waiting array (red approvals, yellow veto window, exhausted webhooks, stale credentials, missing token permissions). Archived notes are excluded.',
     
     resolveInputSchema: () => z.object({
       lessonLimit: z.number().optional().describe('Max number of lessons to return (default: 10)'),
@@ -73,6 +73,8 @@ export const register = (strapi: Core.Strapi) => {
         urgentTodosCount: z.number(),
         cannotCount: z.number(),
         rulesCount: z.number(),
+        skillsEnabled: z.number(),
+        skillsAwaitingReview: z.number(),
         waitingCount: z.number(),
       }),
     }),
@@ -221,6 +223,15 @@ export const register = (strapi: Core.Strapi) => {
 
       const waiting = await collectWaiting(strapi, context?.userAbility);
 
+      // Skills: how many agents can load, and how many drafts wait for Paul to enable them.
+      const skillUid = getUid('skill');
+      const skillRows = await strapi.documents(skillUid as any).findMany({
+        fields: ['name', 'enabled'],
+        limit: 1000,
+      });
+      const skillsEnabled = new Set(skillRows.filter((row: any) => row.enabled).map((row: any) => row.name)).size;
+      const skillsAwaitingReview = skillRows.filter((row: any) => !row.enabled).length;
+
       const output = stripNullish({
         lessons,
         openRetros: retros,
@@ -236,6 +247,8 @@ export const register = (strapi: Core.Strapi) => {
           urgentTodosCount: urgentTodos.length,
           cannotCount: cannotCapabilities.length,
           rulesCount: rules.length,
+          skillsEnabled,
+          skillsAwaitingReview,
           waitingCount: waiting.length,
         },
       });

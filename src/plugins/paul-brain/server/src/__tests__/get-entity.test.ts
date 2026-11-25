@@ -67,7 +67,8 @@ function captureTool() {
       },
     },
     log: { warn() {} },
-    contentAPI: {
+    getModel: (uid: string) => ({ uid }),
+      contentAPI: {
       sanitize: {
         output: async (entity: any) => ({ ...entity, sanitized: true }),
       },

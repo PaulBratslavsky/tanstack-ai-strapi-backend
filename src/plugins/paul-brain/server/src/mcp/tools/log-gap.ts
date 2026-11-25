@@ -10,7 +10,7 @@ export const register = (strapi: Core.Strapi) => {
   strapi.ai.mcp.registerTool({
     name: 'log_gap',
     title: 'Log Brain Gap',
-    description: 'Create a gap record (request nothing handled well). If a similar open gap exists, appends to seenDates and returns proposeCapability: true when seenDates reaches 2.',
+    description: 'Create a gap record (request nothing handled well). If a similar open gap exists, appends to seenDates and returns proposeCapability: true and a suggestion to draft a skill (save_skill) when seenDates reaches 2.',
     
     resolveInputSchema: () => z.object({
       title: z.string().describe('Gap title'),
@@ -27,6 +27,7 @@ export const register = (strapi: Core.Strapi) => {
       count: z.number(),
       message: z.string(),
       proposeCapability: z.boolean().optional(),
+      suggestion: z.string().optional(),
       seenDates: z.array(z.string()).optional(),
     }),
     
@@ -115,6 +116,9 @@ export const register = (strapi: Core.Strapi) => {
         count: result.count,
         message,
         proposeCapability: proposeCapability || undefined,
+        suggestion: proposeCapability
+          ? `This gap came up on ${result.seenDates?.length ?? 2} different days. If a repeatable set of steps would handle it, draft a skill with ${(strapi.plugin(PLUGIN_NAME)?.config('toolPrefix') as string | undefined) ?? ''}save_skill (pass gap: "${result.documentId}") for Paul to review.`
+          : undefined,
         seenDates: result.seenDates,
       });
 

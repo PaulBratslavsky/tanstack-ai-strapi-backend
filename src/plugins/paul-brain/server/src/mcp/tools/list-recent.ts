@@ -4,6 +4,7 @@ import { getActionId } from '../permissions';
 import { getUid, CONTENT_TYPES } from '../types';
 import { stripNullish } from '../utils';
 import { isArchivedRecord, withActiveRecords } from '../../services/archive';
+import { sanitizeOutput } from '../sanitize';
 
 export const register = (strapi: Core.Strapi) => {
   strapi.ai.mcp.registerTool({
@@ -38,7 +39,7 @@ export const register = (strapi: Core.Strapi) => {
       policies: [{ action: getActionId('read') }],
     },
     
-    createHandler: (strapi) => async ({ args, context }) => {
+    createHandler: (strapi) => async ({ args }) => {
       const types = args.types || [...CONTENT_TYPES];
       const limit = args.limit || 25;
       
@@ -65,12 +66,8 @@ export const register = (strapi: Core.Strapi) => {
 
           for (const item of items) {
             if (isArchivedRecord(type, item)) continue;
-            let sanitized = item;
-            try {
-              sanitized = await strapi.contentAPI.sanitize.output(item, uid, context.userAbility);
-            } catch (err) {
-              strapi.log.warn('Failed to sanitize item:', err);
-            }
+            const sanitized = await sanitizeOutput(strapi, item, uid);
+            if (!sanitized) continue;
 
             allItems.push({
               type,

@@ -18,6 +18,7 @@ This plugin provides a structured knowledge base that Paul's AI bots (Cursor age
 - **Todos**: Task management with status tracking and priorities
 - **Goals**: Goal tracking with daily/weekly check-ins and streak calculation
 - **Goal Check-ins**: Daily or weekly progress logs for goals
+- **Skills**: Step-by-step instructions agents load on demand; agents draft them disabled and Paul enables them in the admin
 - **Resources**: Finished deliverables (markdown, Pages, links) with relations back to notes, projects, people, and sources
 
 All content types support slugs, aliases, tags, and rich relations for context traversal.
@@ -26,7 +27,7 @@ All content types support slugs, aliases, tags, and rich relations for context t
 
 ## MCP Tools
 
-The plugin exposes 43 MCP tools organized by function:
+The plugin exposes 47 MCP tools organized by function:
 
 ### Core Read Operations
 | Tool | Description | Permission |
@@ -86,6 +87,17 @@ Finished guides, reports, and Pages are resources (`format: md` with markdown in
 | `add_rule` | Create deterministic routing/handling rule | `plugin::paul-brain.rule.write` |
 | `list_rules` | List routing rules sorted by priority | `plugin::paul-brain.read` |
 
+### Skills
+Skills are records, not code: create or edit one in the admin (Content Manager > Skill) and every agent sees it on its next call. No restart.
+
+| Tool | Description | Permission |
+|------|-------------|------------|
+| `list_skills` | List enabled skills: name, title, when to use (drafts with `includeDrafts`) | `plugin::paul-brain.skill.read` |
+| `load_skill` | Return a skill's instructions (highest enabled version, or a given version) | `plugin::paul-brain.skill.read` |
+| `save_skill` | Draft a new skill or a new version; always saved disabled | `plugin::paul-brain.skill.write` |
+
+The learning loop: when `log_gap` sees the same gap on a second day it returns `proposeCapability: true` and a `suggestion` to draft a skill. The agent calls `save_skill` (with `gap` set), Paul reviews and enables the draft, and from then on any agent finds it with `list_skills`. Agents can't enable a skill: that needs Content Manager update permission on Skill, which agent tokens should not have.
+
 ### Todos
 | Tool | Description | Permission |
 |------|-------------|------------|
@@ -130,6 +142,8 @@ Each tool requires specific admin token permissions:
 - `plugin::paul-brain.todo.write` — Create and update todos (add_todo, update_todo, complete_todo)
 - `plugin::paul-brain.goal.read` — Read goals and progress (list_goals, get_goal_progress)
 - `plugin::paul-brain.goal.write` — Create and update goals (add_goal, update_goal, log_checkin)
+- `plugin::paul-brain.skill.read` — List and load skills (list_skills, load_skill)
+- `plugin::paul-brain.skill.write` — Draft skills (save_skill); drafts stay disabled until a person enables them
 - `plugin::paul-brain.forget` — Delete entities (dangerous, usually not granted)
 
 Plus standard `plugin::content-manager.explorer.read`, `.create`, `.update` on the paul-brain content types.
@@ -178,8 +192,15 @@ Enable the plugin in `config/plugins.ts`:
 'paul-brain': {
   enabled: true,
   resolve: './src/plugins/paul-brain',
+  config: {
+    // Optional. Put in front of every tool name ('brain_' gives brain_remember, brain_load_skill, ...).
+    // Strapi's /mcp has one tool list for all plugins and rejects a second tool with a taken name.
+    toolPrefix: '',
+  },
 },
 ```
+
+Tools register in the plugin's `register()` phase, as the Strapi docs recommend. If a name is already taken by another plugin, Strapi rejects it and paul-brain logs which tool was skipped and suggests setting `toolPrefix`.
 
 Ensure MCP is enabled in `config/server.ts`:
 
@@ -243,6 +264,7 @@ The plugin loads from `dist/`, so rebuild after every change during development.
 - `plugin::paul-brain.goal`
 - `plugin::paul-brain.goal-checkin`
 - `plugin::paul-brain.resource`
+- `plugin::paul-brain.skill`
 
 ## Features
 
