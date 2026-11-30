@@ -81,4 +81,12 @@ export const brainHybridSearchTypes: Record<string, BrainHybridTypeConfig> = {
     fields: ['note', 'loggedBy'],
     titleField: 'note',
   },
+  // Disabled skills are drafts waiting for review: keep them out of search so an
+  // agent only follows a skill Paul has enabled (through list_skills / load_skill).
+  'plugin::paul-brain.skill': {
+    fields: ['name', 'title', 'whenToUse', 'instructions', 'tags'],
+    titleField: 'title',
+    tagField: 'tags',
+    exclude: { field: 'enabled', equals: false },
+  },
 };

@@ -1,8 +1,7 @@
 import type { Core } from '@strapi/strapi';
-import { registerMcpTools } from './mcp';
 
 const bootstrap = async ({ strapi }: { strapi: Core.Strapi }) => {
-  registerMcpTools(strapi);
+  // MCP tools are registered in register() (see register.ts).
   strapi.log.info('[paul-brain] Bootstrap complete');
 };
 

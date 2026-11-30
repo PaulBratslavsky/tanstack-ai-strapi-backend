@@ -128,6 +128,22 @@ export const PERMISSIONS = [
     displayName: 'Manage routing rules',
   },
   
+  // Skills subcategory
+  {
+    section: 'plugins',
+    pluginName: PLUGIN_NAME,
+    subCategory: 'skills',
+    uid: 'skill.read',
+    displayName: 'List and load skills',
+  },
+  {
+    section: 'plugins',
+    pluginName: PLUGIN_NAME,
+    subCategory: 'skills',
+    uid: 'skill.write',
+    displayName: 'Draft skills (saved disabled until a person enables them)',
+  },
+
   // Administration subcategory
   {
     section: 'plugins',

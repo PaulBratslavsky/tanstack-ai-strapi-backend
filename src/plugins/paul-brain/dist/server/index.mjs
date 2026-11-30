@@ -14,7 +14,7 @@ import { isIP } from "net";
 import { inflateRawSync, inflateSync } from "zlib";
 import { mkdtemp, writeFile, rm } from "fs/promises";
 const PLUGIN_NAME$1 = "paul-brain";
-const CONTENT_TYPES = ["note", "person", "project", "decision", "source", "retro", "gap", "capability", "rule", "todo", "goal", "goal-checkin", "resource"];
+const CONTENT_TYPES = ["note", "person", "project", "decision", "source", "retro", "gap", "capability", "rule", "todo", "goal", "goal-checkin", "resource", "skill"];
 const getUid = (type) => `plugin::${PLUGIN_NAME$1}.${type}`;
 const PERMISSIONS = [
   // Memory subcategory
@@ -139,6 +139,21 @@ const PERMISSIONS = [
     uid: "rule.write",
     displayName: "Manage routing rules"
   },
+  // Skills subcategory
+  {
+    section: "plugins",
+    pluginName: PLUGIN_NAME$1,
+    subCategory: "skills",
+    uid: "skill.read",
+    displayName: "List and load skills"
+  },
+  {
+    section: "plugins",
+    pluginName: PLUGIN_NAME$1,
+    subCategory: "skills",
+    uid: "skill.write",
+    displayName: "Draft skills (saved disabled until a person enables them)"
+  },
   // Administration subcategory
   {
     section: "plugins",
@@ -156,27 +171,6 @@ const PERMISSIONS = [
   }
 ];
 const getActionId = (uid) => `plugin::${PLUGIN_NAME$1}.${uid}`;
-const register$I = ({ strapi: strapi2 }) => {
-  const actionProvider = strapi2.service("admin::permission").actionProvider;
-  const existingActions = PERMISSIONS.filter(
-    (permission) => actionProvider.has(`plugin::paul-brain.${permission.uid}`)
-  );
-  const newActions = PERMISSIONS.filter(
-    (permission) => !actionProvider.has(`plugin::paul-brain.${permission.uid}`)
-  );
-  if (newActions.length > 0) {
-    actionProvider.registerMany(newActions);
-    strapi2.log.info(
-      `[paul-brain] Registered ${newActions.length} new permission actions in register phase`
-    );
-  }
-  if (existingActions.length > 0) {
-    strapi2.log.debug(
-      `[paul-brain] Skipped ${existingActions.length} already-registered permission actions`
-    );
-  }
-  strapi2.log.debug("[paul-brain] Plugin registered");
-};
 var commonjsGlobal = typeof globalThis !== "undefined" ? globalThis : typeof window !== "undefined" ? window : typeof global !== "undefined" ? global : typeof self !== "undefined" ? self : {};
 function getDefaultExportFromCjs(x) {
   return x && x.__esModule && Object.prototype.hasOwnProperty.call(x, "default") ? x["default"] : x;
@@ -15304,7 +15298,7 @@ class $ZodEncodeError extends Error {
 }
 (_a$1 = globalThis).__zod_globalConfig ?? (_a$1.__zod_globalConfig = {});
 const globalConfig = globalThis.__zod_globalConfig;
-function config(newConfig) {
+function config$1(newConfig) {
   return globalConfig;
 }
 function getEnumValues(entries) {
@@ -15780,7 +15774,7 @@ const _parse = (_Err) => (schema2, value, _ctx, _params) => {
     throw new $ZodAsyncError();
   }
   if (result.issues.length) {
-    const e = new (_params?.Err ?? _Err)(result.issues.map((iss) => finalizeIssue(iss, ctx, config())));
+    const e = new (_params?.Err ?? _Err)(result.issues.map((iss) => finalizeIssue(iss, ctx, config$1())));
     captureStackTrace(e, _params?.callee);
     throw e;
   }
@@ -15792,7 +15786,7 @@ const _parseAsync = (_Err) => async (schema2, value, _ctx, params) => {
   if (result instanceof Promise)
     result = await result;
   if (result.issues.length) {
-    const e = new (params?.Err ?? _Err)(result.issues.map((iss) => finalizeIssue(iss, ctx, config())));
+    const e = new (params?.Err ?? _Err)(result.issues.map((iss) => finalizeIssue(iss, ctx, config$1())));
     captureStackTrace(e, params?.callee);
     throw e;
   }
@@ -15806,7 +15800,7 @@ const _safeParse = (_Err) => (schema2, value, _ctx) => {
   }
   return result.issues.length ? {
     success: false,
-    error: new (_Err ?? $ZodError)(result.issues.map((iss) => finalizeIssue(iss, ctx, config())))
+    error: new (_Err ?? $ZodError)(result.issues.map((iss) => finalizeIssue(iss, ctx, config$1())))
   } : { success: true, data: result.value };
 };
 const safeParse$1 = /* @__PURE__ */ _safeParse($ZodRealError);
@@ -15817,7 +15811,7 @@ const _safeParseAsync = (_Err) => async (schema2, value, _ctx) => {
     result = await result;
   return result.issues.length ? {
     success: false,
-    error: new _Err(result.issues.map((iss) => finalizeIssue(iss, ctx, config())))
+    error: new _Err(result.issues.map((iss) => finalizeIssue(iss, ctx, config$1())))
   } : { success: true, data: result.value };
 };
 const safeParseAsync$1 = /* @__PURE__ */ _safeParseAsync($ZodRealError);
@@ -17143,7 +17137,7 @@ function handleUnionResults(results, final, inst, ctx) {
     code: "invalid_union",
     input: final.value,
     inst,
-    errors: results.map((result) => result.issues.map((iss) => finalizeIssue(iss, ctx, config())))
+    errors: results.map((result) => result.issues.map((iss) => finalizeIssue(iss, ctx, config$1())))
   });
   return final;
 }
@@ -17319,7 +17313,7 @@ const $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
             payload.issues.push({
               code: "invalid_key",
               origin: "record",
-              issues: keyResult.issues.map((iss) => finalizeIssue(iss, ctx, config())),
+              issues: keyResult.issues.map((iss) => finalizeIssue(iss, ctx, config$1())),
               input: key,
               path: [key],
               inst
@@ -17386,7 +17380,7 @@ const $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
             payload.issues.push({
               code: "invalid_key",
               origin: "record",
-              issues: keyResult.issues.map((iss) => finalizeIssue(iss, ctx, config())),
+              issues: keyResult.issues.map((iss) => finalizeIssue(iss, ctx, config$1())),
               input: key,
               path: [key],
               inst
@@ -17619,7 +17613,7 @@ const $ZodCatch = /* @__PURE__ */ $constructor("$ZodCatch", (inst, def) => {
           payload.value = def.catchValue({
             ...payload,
             error: {
-              issues: result2.issues.map((iss) => finalizeIssue(iss, ctx, config()))
+              issues: result2.issues.map((iss) => finalizeIssue(iss, ctx, config$1()))
             },
             input: payload.value
           });
@@ -17634,7 +17628,7 @@ const $ZodCatch = /* @__PURE__ */ $constructor("$ZodCatch", (inst, def) => {
       payload.value = def.catchValue({
         ...payload,
         error: {
-          issues: result.issues.map((iss) => finalizeIssue(iss, ctx, config()))
+          issues: result.issues.map((iss) => finalizeIssue(iss, ctx, config$1()))
         },
         input: payload.value
       });
@@ -19983,6 +19977,11 @@ Paul's Brain is a shared long-term memory system accessible via MCP. All of Paul
    - Relations: notes, projects, people, sources. \`supersededBy\` points at the newer row
    - \`save_resource\` upserts by slug unless the URL or content hash already belongs to a different row. A new version is \`update_resource\` with \`newVersion: true\`
 
+14. **skill** — Step-by-step instructions an agent loads when it needs them
+   - Fields: name (lower-case with dashes), title, whenToUse, instructions (markdown), version, enabled
+   - Agents draft skills with \`save_skill\`; a draft is disabled until Paul enables it in the admin
+   - Several versions can share a name; \`load_skill\` returns the highest enabled version
+
 ## When to Use Which Tool
 
 ### get_briefing
@@ -20184,7 +20183,7 @@ List retro records.
 ### log_gap
 Create a gap record (request nothing handled well).
 - Appends to seenDates if a similar open gap exists
-- Returns proposeCapability: true when seenDates reaches 2
+- Returns proposeCapability: true when seenDates reaches 2, with a suggestion to draft a skill
 - Status: \`open\`, \`built\`, \`wontfix\`
 
 ### update_gap
@@ -20279,6 +20278,22 @@ Update goal fields.
 - Can update: status, description, category, target, cadence
 - Identify by documentId or title
 
+### list_skills
+List the skills agents can load: name, title, whenToUse and version.
+- Call it when a task is new to you or you are unsure how Paul wants it done
+- \`query\` filters by text; \`includeDrafts: true\` also lists disabled drafts awaiting review
+
+### load_skill
+Load one skill's instructions by name and follow them with your existing tools.
+- Returns the highest enabled version unless you pass \`version\`
+- Never follow a draft: only enabled skills load
+
+### save_skill
+Draft a new skill, or a new version of an existing one (reuse its name).
+- Always saved disabled: Paul reviews and enables it in the admin
+- Use it when \`log_gap\` returns proposeCapability, or when a retro shows a fix worth repeating
+- Pass \`gap\` with the gap's documentId, \`changeNote\` for a new version, and \`proposedBy\`
+
 ## Best Practices
 
 1. **Start with briefing**: Call \`get_briefing\` at session start to load lessons, open issues, urgent todos, and enabled standing rules
@@ -20306,6 +20321,8 @@ Update goal fields.
 19. **Goal tracking**: Use \`add_goal\` for habits and targets, \`log_checkin\` daily, streaks auto-calculate
 20. **Goal categories**: Choose from health, fitness, work, learning, personal, other for better organization
 21. **Save deliverables as resources**: A finished guide, brief, report, plan, or Page is a resource, not only a file in \`/workspace\` or a Page. \`recall\` resources first, then \`save_resource\` with \`createdBy\`, \`summary\`, \`tags\`, and links to the project, notes, and sources it came from. Reply with the resource documentId next to any Page link
+22. **Check skills before improvising**: For a request you have not handled before, call \`list_skills\` and \`load_skill\` before working out the steps yourself
+23. **Turn repeated gaps into skills**: When \`log_gap\` suggests it, draft a skill with \`save_skill\`. Paul enables it; you never enable a skill yourself
 
 ## Common Workflows
 
@@ -20371,6 +20388,12 @@ Update goal fields.
 3. \`get_goal_progress\` to see streaks, met rates, and recent history
 4. \`list_goals\` to see all active goals or filter by status/category
 
+### Learning a new skill
+1. \`log_gap\` when a request is not handled well; on the second day it returns proposeCapability and a suggestion
+2. \`save_skill\` with the steps that would have handled it, \`gap\` set to the gap's documentId
+3. Paul reviews the draft in the admin (Content Manager > Skill) and enables it
+4. From then on any agent finds it with \`list_skills\` and follows it with \`load_skill\`; \`update_gap\` to \`built\`
+
 ## Permissions
 
 Each tool requires specific permissions on your admin token:
@@ -20391,13 +20414,15 @@ Each tool requires specific permissions on your admin token:
 - \`plugin::paul-brain.todo.write\` — add_todo, update_todo, complete_todo
 - \`plugin::paul-brain.goal.read\` — list_goals, get_goal_progress
 - \`plugin::paul-brain.goal.write\` — add_goal, update_goal, log_checkin
+- \`plugin::paul-brain.skill.read\` — list_skills, load_skill
+- \`plugin::paul-brain.skill.write\` — save_skill (drafts only; enabling a skill needs Content Manager update on Skill, which agents should not have)
 - \`plugin::paul-brain.forget\` — forget (dangerous, usually not granted)
 - \`plugin::paul-brain.search.reindex\` — reindex_search (not granted by default; add it to tokens that should rebuild the index)
 
 Plus the standard content-manager permissions for read/create/update on paul-brain types.
 `;
-const PLUGIN_VERSION = "1.14.0";
-const register$H = (strapi2) => {
+const PLUGIN_VERSION = "1.15.0";
+const register$L = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "get_brain_guide",
     title: "Get Brain Usage Guide",
@@ -20431,7 +20456,7 @@ Plugin version: ${PLUGIN_VERSION}`
 };
 const getBrainGuide = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$H
+  register: register$L
 }, Symbol.toStringTag, { value: "Module" }));
 function stripNullish(obj) {
   if (obj === null || obj === void 0) {
@@ -20508,14 +20533,14 @@ function sinceToUpdatedAt(since) {
   if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return pacificMidnightIso(trimmed);
   return trimmed;
 }
-const register$G = (strapi2) => {
+const register$K = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "recall",
     title: "Recall from Brain",
     description: "Search across brain types with hybrid keyword and semantic ranking. Score is cosine similarity, and that cosine sets the order; keyword, tag, alias, and pinned boosts only reorder close neighbors. Without OPENAI_API_KEY, or while vectors are stale, results are keyword-only and statusMessage says so. Default types include notes, people, projects, decisions, sources, resources, and todos. Resources match title, summary, body, extractedText, altText, caption, and snapshotMarkdown. Todos match title, goal, acceptance criteria, and context. Archived rows are excluded. See get_brain_guide for usage.",
     resolveInputSchema: () => object({
       query: string().describe("Search query (keywords)"),
-      types: array(_enum(["note", "person", "project", "decision", "source", "retro", "gap", "capability", "rule", "todo", "goal", "goal-checkin", "resource"])).optional().describe("Limit search to these types (default: notes, people, projects, decisions, sources, resources, and todos)"),
+      types: array(_enum(["note", "person", "project", "decision", "source", "retro", "gap", "capability", "rule", "todo", "goal", "goal-checkin", "resource", "skill"])).optional().describe('Limit search to these types (default: notes, people, projects, decisions, sources, resources, and todos). Pass ["skill"] to search enabled skills.'),
       kind: _enum(["fact", "preference", "idea", "todo", "log", "reference", "lesson", "video", "taught"]).optional().describe("Filter notes by kind"),
       tag: string().optional().describe("Filter by tag (notes and resources)"),
       videoId: string().optional().describe("Filter by videoId (notes only)"),
@@ -20576,7 +20601,7 @@ const register$G = (strapi2) => {
 };
 const recall = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$G
+  register: register$K
 }, Symbol.toStringTag, { value: "Module" }));
 const EXTRACTED_TEXT_MAX = 5e5;
 const TEXT_MIMES = /* @__PURE__ */ new Set([
@@ -21035,14 +21060,31 @@ async function captionResource(options2) {
     return void 0;
   }
 }
-const register$F = (strapi2) => {
+const sanitizeOutput = async (strapi2, record2, uid) => {
+  if (record2 === null || record2 === void 0) return null;
+  try {
+    const schema2 = strapi2.getModel(uid);
+    if (!schema2) throw new Error(`Unknown content type ${uid}`);
+    return await strapi2.contentAPI.sanitize.output(
+      record2,
+      schema2,
+      {}
+    );
+  } catch (err) {
+    strapi2.log.warn(
+      `[paul-brain] Dropped a ${uid} record that could not be sanitized: ${err.message}`
+    );
+    return null;
+  }
+};
+const register$J = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "get_entity",
     title: "Get Brain Entity",
     description: "Fetch one entity by type and documentId or slug, with relations populated. Use after recall to get full details. See get_brain_guide for usage.",
     resolveInputSchema: () => object({
-      type: _enum(["note", "person", "project", "decision", "source", "retro", "gap", "capability", "rule", "todo", "goal", "goal-checkin", "resource"]).describe("Entity type"),
-      identifier: string().describe("documentId or slug")
+      type: _enum(["note", "person", "project", "decision", "source", "retro", "gap", "capability", "rule", "todo", "goal", "goal-checkin", "resource", "skill"]).describe("Entity type"),
+      identifier: string().describe("documentId, or slug (name for a skill)")
     }),
     resolveOutputSchema: () => object({
       entity: record(any()).nullable()
@@ -21050,13 +21092,16 @@ const register$F = (strapi2) => {
     auth: {
       policies: [{ action: getActionId("read") }]
     },
-    createHandler: (strapi22) => async ({ args, context }) => {
+    createHandler: (strapi22) => async ({ args }) => {
       const uid = getUid(args.type);
+      const attributes2 = strapi22.getModel?.(uid)?.attributes;
+      const keyField = args.type === "skill" ? "name" : "slug";
+      const hasKeyField = attributes2 ? keyField in attributes2 : keyField === "slug";
       const entities = await strapi22.documents(uid).findMany({
         filters: {
           $or: [
             { documentId: { $eq: args.identifier } },
-            { slug: { $eq: args.identifier } }
+            ...hasKeyField ? [{ [keyField]: { $eq: args.identifier } }] : []
           ]
         },
         populate: "*",
@@ -21065,10 +21110,9 @@ const register$F = (strapi2) => {
       const entity = entities.length > 0 ? entities[0] : null;
       let sanitized = entity;
       if (entity) {
-        try {
-          sanitized = await strapi22.contentAPI.sanitize.output(entity, uid, context.userAbility);
-        } catch (err) {
-          strapi22.log.warn("Failed to sanitize entity:", err);
+        sanitized = await sanitizeOutput(strapi22, entity, uid);
+        if (!sanitized) {
+          throw new Error(`The ${args.type} "${args.identifier}" exists but could not be returned safely. See the Strapi log.`);
         }
         if (args.type === "resource" && sanitized && typeof sanitized === "object") {
           const current = sanitized.file;
@@ -21094,7 +21138,7 @@ const register$F = (strapi2) => {
 };
 const getEntity = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$F
+  register: register$J
 }, Symbol.toStringTag, { value: "Module" }));
 const ARCHIVE_FLAG_TYPES = ["note", "person", "project", "decision", "source"];
 const FLAG_SET = new Set(ARCHIVE_FLAG_TYPES);
@@ -21124,7 +21168,7 @@ function withActiveRecords(type, filters2 = {}) {
   }
   return { ...filters2, ...active };
 }
-const register$E = (strapi2) => {
+const register$I = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "list_recent",
     title: "List Recent Brain Items",
@@ -21153,7 +21197,7 @@ const register$E = (strapi2) => {
     auth: {
       policies: [{ action: getActionId("read") }]
     },
-    createHandler: (strapi22) => async ({ args, context }) => {
+    createHandler: (strapi22) => async ({ args }) => {
       const types = args.types || [...CONTENT_TYPES];
       const limit = args.limit || 25;
       const allItems = [];
@@ -21175,12 +21219,8 @@ const register$E = (strapi2) => {
           });
           for (const item of items) {
             if (isArchivedRecord(type, item)) continue;
-            let sanitized = item;
-            try {
-              sanitized = await strapi22.contentAPI.sanitize.output(item, uid, context.userAbility);
-            } catch (err) {
-              strapi22.log.warn("Failed to sanitize item:", err);
-            }
+            const sanitized = await sanitizeOutput(strapi22, item, uid);
+            if (!sanitized) continue;
             allItems.push({
               type,
               documentId: sanitized.documentId,
@@ -21217,7 +21257,7 @@ const register$E = (strapi2) => {
 };
 const listRecent = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$E
+  register: register$I
 }, Symbol.toStringTag, { value: "Module" }));
 const FIELD_NAME = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
 function actorFrom(context, explicit) {
@@ -22674,7 +22714,7 @@ function noteContentAlreadyStored(existing, input) {
 ${existing.body || ""}`;
   return incoming.every((part) => haystack.includes(part));
 }
-const register$D = (strapi2) => {
+const register$H = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "remember",
     title: "Remember in Brain",
@@ -23041,9 +23081,9 @@ async function createNewNote(strapi2, uid, args, slug, brainService) {
 }
 const remember = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$D
+  register: register$H
 }, Symbol.toStringTag, { value: "Module" }));
-const register$C = (strapi2) => {
+const register$G = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "verify_note",
     title: "Verify Note Before Saving",
@@ -23098,9 +23138,9 @@ const register$C = (strapi2) => {
 };
 const verifyNote = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$C
+  register: register$G
 }, Symbol.toStringTag, { value: "Module" }));
-const register$B = (strapi2) => {
+const register$F = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "update_note",
     title: "Update Brain Note",
@@ -23198,9 +23238,9 @@ ${args.appendBody}` : args.appendBody;
 };
 const updateNote = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$B
+  register: register$F
 }, Symbol.toStringTag, { value: "Module" }));
-const register$A = (strapi2) => {
+const register$E = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "link",
     title: "Link Brain Entities",
@@ -23309,9 +23349,9 @@ const register$A = (strapi2) => {
 };
 const link = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$A
+  register: register$E
 }, Symbol.toStringTag, { value: "Module" }));
-const register$z = (strapi2) => {
+const register$D = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "log_decision",
     title: "Log Brain Decision",
@@ -23411,10 +23451,10 @@ const register$z = (strapi2) => {
 };
 const logDecision = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$z
+  register: register$D
 }, Symbol.toStringTag, { value: "Module" }));
 const FORGET_TYPES = ["note", "person", "project", "decision", "source", "resource"];
-const register$y = (strapi2) => {
+const register$C = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "forget",
     title: "Forget from Brain",
@@ -23522,9 +23562,9 @@ function identityOf(entity) {
 }
 const forget = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$y
+  register: register$C
 }, Symbol.toStringTag, { value: "Module" }));
-const register$x = (strapi2) => {
+const register$B = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "log_retro",
     title: "Log Brain Retro",
@@ -23595,9 +23635,9 @@ const register$x = (strapi2) => {
 };
 const logRetro = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$x
+  register: register$B
 }, Symbol.toStringTag, { value: "Module" }));
-const register$w = (strapi2) => {
+const register$A = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "list_retros",
     title: "List Brain Retros",
@@ -23660,13 +23700,13 @@ const register$w = (strapi2) => {
 };
 const listRetros = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$w
+  register: register$A
 }, Symbol.toStringTag, { value: "Module" }));
-const register$v = (strapi2) => {
+const register$z = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "log_gap",
     title: "Log Brain Gap",
-    description: "Create a gap record (request nothing handled well). If a similar open gap exists, appends to seenDates and returns proposeCapability: true when seenDates reaches 2.",
+    description: "Create a gap record (request nothing handled well). If a similar open gap exists, appends to seenDates and returns proposeCapability: true and a suggestion to draft a skill (save_skill) when seenDates reaches 2.",
     resolveInputSchema: () => object({
       title: string().describe("Gap title"),
       date: string().optional().describe("Date of gap (ISO format)"),
@@ -23681,6 +23721,7 @@ const register$v = (strapi2) => {
       count: number(),
       message: string(),
       proposeCapability: boolean().optional(),
+      suggestion: string().optional(),
       seenDates: array(string()).optional()
     }),
     auth: {
@@ -23758,6 +23799,7 @@ const register$v = (strapi2) => {
         count: result.count,
         message,
         proposeCapability: proposeCapability || void 0,
+        suggestion: proposeCapability ? `This gap came up on ${result.seenDates?.length ?? 2} different days. If a repeatable set of steps would handle it, draft a skill with ${strapi22.plugin(PLUGIN_NAME$1)?.config("toolPrefix") ?? ""}save_skill (pass gap: "${result.documentId}") for Paul to review.` : void 0,
         seenDates: result.seenDates
       });
       return {
@@ -23774,9 +23816,9 @@ const register$v = (strapi2) => {
 };
 const logGap = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$v
+  register: register$z
 }, Symbol.toStringTag, { value: "Module" }));
-const register$u = (strapi2) => {
+const register$y = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "list_gaps",
     title: "List Brain Gaps",
@@ -23841,9 +23883,9 @@ const register$u = (strapi2) => {
 };
 const listGaps = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$u
+  register: register$y
 }, Symbol.toStringTag, { value: "Module" }));
-const register$t = (strapi2) => {
+const register$x = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "record_capability",
     title: "Record Brain Capability",
@@ -23929,9 +23971,9 @@ const register$t = (strapi2) => {
 };
 const recordCapability = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$t
+  register: register$x
 }, Symbol.toStringTag, { value: "Module" }));
-const register$s = (strapi2) => {
+const register$w = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "list_capabilities",
     title: "List Brain Capabilities",
@@ -23993,9 +24035,9 @@ const register$s = (strapi2) => {
 };
 const listCapabilities = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$s
+  register: register$w
 }, Symbol.toStringTag, { value: "Module" }));
-const register$r = (strapi2) => {
+const register$v = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "add_rule",
     title: "Add Brain Rule",
@@ -24049,9 +24091,9 @@ const register$r = (strapi2) => {
 };
 const addRule = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$r
+  register: register$v
 }, Symbol.toStringTag, { value: "Module" }));
-const register$q = (strapi2) => {
+const register$u = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "list_rules",
     title: "List Brain Rules",
@@ -24074,7 +24116,7 @@ const register$q = (strapi2) => {
     auth: {
       policies: [{ action: getActionId("read") }]
     },
-    createHandler: (strapi22) => async ({ args, context }) => {
+    createHandler: (strapi22) => async ({ args }) => {
       const uid = getUid("rule");
       const limit = args.limit || 50;
       const filters2 = {};
@@ -24086,15 +24128,7 @@ const register$q = (strapi2) => {
         sort: { priority: "desc" },
         limit
       });
-      const sanitized = await Promise.all(
-        items.map(async (item) => {
-          try {
-            return await strapi22.contentAPI.sanitize.output(item, uid, context.userAbility);
-          } catch (err) {
-            return item;
-          }
-        })
-      );
+      const sanitized = (await Promise.all(items.map((item) => sanitizeOutput(strapi22, item, uid)))).filter((item) => item !== null);
       const output = {
         items: sanitized.map((item) => ({
           documentId: item.documentId,
@@ -24120,9 +24154,9 @@ const register$q = (strapi2) => {
 };
 const listRules = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$q
+  register: register$u
 }, Symbol.toStringTag, { value: "Module" }));
-const register$p = (strapi2) => {
+const register$t = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "add_todo",
     title: "Add Todo",
@@ -24369,9 +24403,9 @@ async function createNewTodo(strapi2, uid, args) {
 }
 const addTodo = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$p
+  register: register$t
 }, Symbol.toStringTag, { value: "Module" }));
-const register$o = (strapi2) => {
+const register$s = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "update_todo",
     title: "Update Todo",
@@ -24484,9 +24518,9 @@ ${args.appendContext}` : args.appendContext;
 };
 const updateTodo = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$o
+  register: register$s
 }, Symbol.toStringTag, { value: "Module" }));
-const register$n = (strapi2) => {
+const register$r = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "list_todos",
     title: "List Todos",
@@ -24617,9 +24651,9 @@ const register$n = (strapi2) => {
 };
 const listTodos = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$n
+  register: register$r
 }, Symbol.toStringTag, { value: "Module" }));
-const register$m = (strapi2) => {
+const register$q = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "get_todo",
     title: "Get Todo",
@@ -24716,9 +24750,9 @@ const register$m = (strapi2) => {
 };
 const getTodo = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$m
+  register: register$q
 }, Symbol.toStringTag, { value: "Module" }));
-const register$l = (strapi2) => {
+const register$p = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "complete_todo",
     title: "Complete Todo",
@@ -24792,9 +24826,9 @@ const register$l = (strapi2) => {
 };
 const completeTodo = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$l
+  register: register$p
 }, Symbol.toStringTag, { value: "Module" }));
-const register$k = (strapi2) => {
+const register$o = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "add_goal",
     title: "Add Goal",
@@ -24895,9 +24929,9 @@ const register$k = (strapi2) => {
 };
 const addGoal = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$k
+  register: register$o
 }, Symbol.toStringTag, { value: "Module" }));
-const register$j = (strapi2) => {
+const register$n = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "list_goals",
     title: "List Goals",
@@ -24985,7 +25019,7 @@ const register$j = (strapi2) => {
 };
 const listGoals = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$j
+  register: register$n
 }, Symbol.toStringTag, { value: "Module" }));
 function calculateStreaks(checkins, cadence) {
   if (checkins.length === 0) {
@@ -25059,7 +25093,7 @@ function calculateStreaks(checkins, cadence) {
   }
   return { currentStreak, bestStreak };
 }
-const register$i = (strapi2) => {
+const register$m = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "log_checkin",
     title: "Log Goal Check-in",
@@ -25179,9 +25213,9 @@ const register$i = (strapi2) => {
 const logCheckin = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   calculateStreaks,
-  register: register$i
+  register: register$m
 }, Symbol.toStringTag, { value: "Module" }));
-const register$h = (strapi2) => {
+const register$l = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "get_goal_progress",
     title: "Get Goal Progress",
@@ -25278,9 +25312,9 @@ const register$h = (strapi2) => {
 };
 const getGoalProgress = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$h
+  register: register$l
 }, Symbol.toStringTag, { value: "Module" }));
-const register$g = (strapi2) => {
+const register$k = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "update_goal",
     title: "Update Goal",
@@ -25361,7 +25395,7 @@ const register$g = (strapi2) => {
 };
 const updateGoal = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$g
+  register: register$k
 }, Symbol.toStringTag, { value: "Module" }));
 const EXPECTED_TOKEN_ACTIONS = PERMISSIONS.map((permission) => permission.uid).filter(
   (uid) => uid !== "forget" && uid !== "search.reindex"
@@ -25383,7 +25417,7 @@ function isSimilar(title1, title2) {
   const similarity = 2 * commonWords.length / (words1.length + words2.length);
   return similarity > 0.7;
 }
-const register$f = (strapi2) => {
+const register$j = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "health_check",
     title: "Health Check",
@@ -25710,10 +25744,10 @@ const register$f = (strapi2) => {
 };
 const healthCheck = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$f
+  register: register$j
 }, Symbol.toStringTag, { value: "Module" }));
 const TYPE_NAMES = [...CONTENT_TYPES];
-const register$e = (strapi2) => {
+const register$i = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "reindex_search",
     title: "Reindex Hybrid Search",
@@ -25799,9 +25833,9 @@ const register$e = (strapi2) => {
 };
 const reindexSearch = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$e
+  register: register$i
 }, Symbol.toStringTag, { value: "Module" }));
-const register$d = (strapi2) => {
+const register$h = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "update_retro",
     title: "Update Retro",
@@ -25867,9 +25901,9 @@ const register$d = (strapi2) => {
 };
 const updateRetro = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$d
+  register: register$h
 }, Symbol.toStringTag, { value: "Module" }));
-const register$c = (strapi2) => {
+const register$g = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "update_gap",
     title: "Update Gap",
@@ -25933,7 +25967,7 @@ const register$c = (strapi2) => {
 };
 const updateGap = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$c
+  register: register$g
 }, Symbol.toStringTag, { value: "Module" }));
 function pacificDate(iso) {
   if (!iso) return void 0;
@@ -26019,11 +26053,11 @@ async function collectWaiting(strapi2, userAbility) {
   }
   return items;
 }
-const register$b = (strapi2) => {
+const register$f = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "get_briefing",
     title: "Get Briefing",
-    description: "Get a compact session briefing with pinned/recent lessons, open retros, open gaps, P0/P1/overdue todos, recent cannot capabilities, enabled standing rules, and a waiting array (red approvals, yellow veto window, exhausted webhooks, stale credentials, missing token permissions). Archived notes are excluded.",
+    description: "Get a compact session briefing with pinned/recent lessons, open retros, open gaps, P0/P1/overdue todos, recent cannot capabilities, enabled standing rules, skill counts (enabled, and drafts awaiting review; use list_skills and load_skill), and a waiting array (red approvals, yellow veto window, exhausted webhooks, stale credentials, missing token permissions). Archived notes are excluded.",
     resolveInputSchema: () => object({
       lessonLimit: number().optional().describe("Max number of lessons to return (default: 10)"),
       todoLimit: number().optional().describe("Max number of todos to return (default: 10)")
@@ -26084,6 +26118,8 @@ const register$b = (strapi2) => {
         urgentTodosCount: number(),
         cannotCount: number(),
         rulesCount: number(),
+        skillsEnabled: number(),
+        skillsAwaitingReview: number(),
         waitingCount: number()
       })
     }),
@@ -26205,6 +26241,13 @@ const register$b = (strapi2) => {
         priority: typeof rule2.priority === "number" ? rule2.priority : 0
       }));
       const waiting = await collectWaiting(strapi22, context?.userAbility);
+      const skillUid = getUid("skill");
+      const skillRows = await strapi22.documents(skillUid).findMany({
+        fields: ["name", "enabled"],
+        limit: 1e3
+      });
+      const skillsEnabled = new Set(skillRows.filter((row) => row.enabled).map((row) => row.name)).size;
+      const skillsAwaitingReview = skillRows.filter((row) => !row.enabled).length;
       const output = stripNullish({
         lessons,
         openRetros: retros,
@@ -26220,6 +26263,8 @@ const register$b = (strapi2) => {
           urgentTodosCount: urgentTodos.length,
           cannotCount: cannotCapabilities.length,
           rulesCount: rules.length,
+          skillsEnabled,
+          skillsAwaitingReview,
           waitingCount: waiting.length
         }
       });
@@ -26237,9 +26282,9 @@ const register$b = (strapi2) => {
 };
 const getBriefing = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$b
+  register: register$f
 }, Symbol.toStringTag, { value: "Module" }));
-const register$a = (strapi2) => {
+const register$e = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "kb_stats",
     title: "Knowledge Base Statistics",
@@ -26528,9 +26573,9 @@ const register$a = (strapi2) => {
 };
 const kbStats = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$a
+  register: register$e
 }, Symbol.toStringTag, { value: "Module" }));
-const register$9 = (strapi2) => {
+const register$d = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "upsert_source",
     title: "Upsert Source",
@@ -26644,9 +26689,9 @@ const register$9 = (strapi2) => {
 };
 const upsertSource = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$9
+  register: register$d
 }, Symbol.toStringTag, { value: "Module" }));
-const register$8 = (strapi2) => {
+const register$c = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "update_source",
     title: "Update Source",
@@ -26717,9 +26762,9 @@ const register$8 = (strapi2) => {
 };
 const updateSource = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$8
+  register: register$c
 }, Symbol.toStringTag, { value: "Module" }));
-const register$7 = (strapi2) => {
+const register$b = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "upsert_person",
     title: "Upsert Person",
@@ -26815,9 +26860,220 @@ const register$7 = (strapi2) => {
 };
 const upsertPerson = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$7
+  register: register$b
 }, Symbol.toStringTag, { value: "Module" }));
-const register$6 = (strapi2) => {
+const latestPerName = (rows) => {
+  const byName = /* @__PURE__ */ new Map();
+  for (const row of rows) {
+    const current = byName.get(row.name);
+    if (!current || (row.version ?? 1) > (current.version ?? 1))
+      byName.set(row.name, row);
+  }
+  return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
+};
+const register$a = (strapi2) => {
+  strapi2.ai.mcp.registerTool({
+    name: "list_skills",
+    title: "List Skills",
+    description: "List the skills stored in the brain: name, title and when to use each one. Call it at the start of a task you are unsure how to do, then load_skill to get the steps. Only enabled skills are returned unless includeDrafts is true.",
+    resolveInputSchema: () => object({
+      query: string().optional().describe(
+        "Only skills whose name, title or whenToUse contains this text"
+      ),
+      includeDrafts: boolean().optional().describe(
+        "Also list disabled drafts waiting for review (default: false)"
+      )
+    }),
+    resolveOutputSchema: () => object({
+      skills: array(
+        object({
+          name: string(),
+          title: string(),
+          whenToUse: string(),
+          version: number(),
+          enabled: boolean()
+        })
+      ),
+      count: number()
+    }),
+    auth: {
+      policies: [{ action: getActionId("skill.read") }]
+    },
+    createHandler: (strapi22) => async ({ args }) => {
+      const filters2 = {};
+      if (!args.includeDrafts) filters2.enabled = { $eq: true };
+      if (args.query) {
+        filters2.$or = ["name", "title", "whenToUse"].map((field) => ({
+          [field]: { $containsi: args.query }
+        }));
+      }
+      const rows = await strapi22.documents(getUid("skill")).findMany({
+        filters: filters2,
+        fields: ["name", "title", "whenToUse", "version", "enabled"],
+        limit: 500
+      });
+      const enabled = latestPerName(
+        rows.filter((row) => row.enabled)
+      );
+      const drafts = args.includeDrafts ? rows.filter((row) => !row.enabled) : [];
+      const skills = [...enabled, ...drafts].map((row) => ({
+        name: row.name,
+        title: row.title,
+        whenToUse: row.whenToUse,
+        version: row.version ?? 1,
+        enabled: Boolean(row.enabled)
+      }));
+      const output = stripNullish({ skills, count: skills.length });
+      return {
+        content: [{ type: "text", text: JSON.stringify(output, null, 2) }],
+        structuredContent: output
+      };
+    }
+  });
+};
+const listSkills = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+  __proto__: null,
+  latestPerName,
+  register: register$a
+}, Symbol.toStringTag, { value: "Module" }));
+const register$9 = (strapi2) => {
+  strapi2.ai.mcp.registerTool({
+    name: "load_skill",
+    title: "Load Skill",
+    description: "Load a skill by name and return its step-by-step instructions. Returns the highest enabled version unless a version is given. Follow the instructions with the tools you already have.",
+    resolveInputSchema: () => object({
+      name: string().describe('Skill name from list_skills, e.g. "weekly-report"'),
+      version: number().int().min(1).optional().describe(
+        "A specific enabled version (default: the latest enabled one)"
+      )
+    }),
+    resolveOutputSchema: () => object({
+      name: string(),
+      title: string(),
+      version: number(),
+      whenToUse: string(),
+      instructions: string(),
+      tags: array(string()).optional()
+    }),
+    auth: {
+      policies: [{ action: getActionId("skill.read") }]
+    },
+    createHandler: (strapi22) => async ({ args }) => {
+      const filters2 = {
+        name: { $eq: args.name },
+        enabled: { $eq: true }
+      };
+      if (args.version) filters2.version = { $eq: args.version };
+      const [skill2] = await strapi22.documents(getUid("skill")).findMany({
+        filters: filters2,
+        sort: { version: "desc" },
+        limit: 1
+      });
+      if (!skill2) {
+        throw new Error(
+          `No enabled skill named "${args.name}"${args.version ? ` at version ${args.version}` : ""}. Call list_skills to see the available names.`
+        );
+      }
+      const output = stripNullish({
+        name: skill2.name,
+        title: skill2.title,
+        version: skill2.version ?? 1,
+        whenToUse: skill2.whenToUse,
+        instructions: skill2.instructions,
+        tags: Array.isArray(skill2.tags) ? skill2.tags : void 0
+      });
+      return {
+        content: [
+          {
+            type: "text",
+            text: `# ${skill2.title} (v${output.version})
+
+${skill2.instructions}`
+          }
+        ],
+        structuredContent: output
+      };
+    }
+  });
+};
+const loadSkill = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+  __proto__: null,
+  register: register$9
+}, Symbol.toStringTag, { value: "Module" }));
+const register$8 = (strapi2) => {
+  strapi2.ai.mcp.registerTool({
+    name: "save_skill",
+    title: "Draft Skill",
+    description: "Draft a new skill, or a new version of an existing one. The draft is saved disabled: Paul reviews it and enables it in the admin before any agent can load it. Use it when log_gap returns proposeCapability, or after a retro shows a repeatable fix.",
+    resolveInputSchema: () => object({
+      name: string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).describe(
+        'Lower-case name with dashes, e.g. "weekly-report". Reuse an existing name to propose a new version.'
+      ),
+      title: string().min(3),
+      whenToUse: string().min(10).max(500).describe(
+        "One or two sentences: the request or situation this skill is for"
+      ),
+      instructions: string().min(20).describe(
+        "Markdown steps an agent can follow with its existing tools"
+      ),
+      tags: array(string()).optional(),
+      changeNote: string().optional().describe("For a new version: what changed and why"),
+      gap: string().optional().describe("documentId of the gap this skill answers"),
+      proposedBy: string().optional().describe("Name of the assistant drafting it")
+    }),
+    resolveOutputSchema: () => object({
+      documentId: string(),
+      name: string(),
+      version: number(),
+      enabled: boolean(),
+      message: string()
+    }),
+    auth: {
+      policies: [{ action: getActionId("skill.write") }]
+    },
+    createHandler: (strapi22) => async ({ args }) => {
+      const uid = getUid("skill");
+      const [latest] = await strapi22.documents(uid).findMany({
+        filters: { name: { $eq: args.name } },
+        fields: ["version"],
+        sort: { version: "desc" },
+        limit: 1
+      });
+      const version2 = (latest?.version ?? 0) + 1;
+      const skill2 = await strapi22.documents(uid).create({
+        data: stripNullish({
+          name: args.name,
+          title: args.title,
+          whenToUse: args.whenToUse,
+          instructions: args.instructions,
+          tags: args.tags ?? [],
+          changeNote: args.changeNote,
+          proposedBy: args.proposedBy,
+          version: version2,
+          // Always disabled: only a person enables a skill, in the admin.
+          enabled: false,
+          basedOnGap: args.gap ? { connect: [{ documentId: args.gap }] } : void 0
+        })
+      });
+      const output = {
+        documentId: skill2.documentId,
+        name: args.name,
+        version: version2,
+        enabled: false,
+        message: version2 === 1 ? `Drafted skill "${args.name}". It is disabled until Paul enables it in the admin (Content Manager > Skill).` : `Drafted version ${version2} of "${args.name}". Agents keep loading the current enabled version until Paul enables this one.`
+      };
+      return {
+        content: [{ type: "text", text: JSON.stringify(output, null, 2) }],
+        structuredContent: output
+      };
+    }
+  });
+};
+const saveSkill = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+  __proto__: null,
+  register: register$8
+}, Symbol.toStringTag, { value: "Module" }));
+const register$7 = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "save_resource",
     title: "Save Resource",
@@ -26867,7 +27123,7 @@ const register$6 = (strapi2) => {
 };
 const saveResource = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$6
+  register: register$7
 }, Symbol.toStringTag, { value: "Module" }));
 const relationSchema = object({
   documentId: string(),
@@ -26875,7 +27131,7 @@ const relationSchema = object({
   name: string().nullish(),
   slug: string().nullish()
 });
-const register$5 = (strapi2) => {
+const register$6 = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "get_resource",
     title: "Get Resource",
@@ -26939,9 +27195,9 @@ const register$5 = (strapi2) => {
 };
 const getResource = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$5
+  register: register$6
 }, Symbol.toStringTag, { value: "Module" }));
-const register$4 = (strapi2) => {
+const register$5 = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "list_resources",
     title: "List Resources",
@@ -26993,9 +27249,9 @@ const register$4 = (strapi2) => {
 };
 const listResources = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$4
+  register: register$5
 }, Symbol.toStringTag, { value: "Module" }));
-const register$3 = (strapi2) => {
+const register$4 = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "update_resource",
     title: "Update Resource",
@@ -27047,9 +27303,9 @@ const register$3 = (strapi2) => {
 };
 const updateResource = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$3
+  register: register$4
 }, Symbol.toStringTag, { value: "Module" }));
-const register$2 = (strapi2) => {
+const register$3 = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "link_resource",
     title: "Link Resource",
@@ -27080,9 +27336,9 @@ const register$2 = (strapi2) => {
 };
 const linkResource = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$2
+  register: register$3
 }, Symbol.toStringTag, { value: "Module" }));
-const register$1 = (strapi2) => {
+const register$2 = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "attach_resource_file",
     title: "Attach Resource File",
@@ -27123,9 +27379,9 @@ const register$1 = (strapi2) => {
 };
 const attachResourceFile = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register: register$1
+  register: register$2
 }, Symbol.toStringTag, { value: "Module" }));
-const register = (strapi2) => {
+const register$1 = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "get_resource_file",
     title: "Get Resource File",
@@ -27160,7 +27416,7 @@ const register = (strapi2) => {
 };
 const getResourceFile = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  register
+  register: register$1
 }, Symbol.toStringTag, { value: "Module" }));
 const tools = [
   getBrainGuide,
@@ -27206,41 +27462,94 @@ const tools = [
   updateGoal,
   healthCheck,
   reindexSearch,
-  getBriefing
+  getBriefing,
+  listSkills,
+  loadSkill,
+  saveSkill
 ];
+const withToolPrefix = (strapi2, prefix) => {
+  if (!prefix) return strapi2;
+  const realMcp = strapi2.ai.mcp;
+  const mcp = Object.create(realMcp, {
+    registerTool: {
+      value: (definition) => realMcp.registerTool({
+        ...definition,
+        name: `${prefix}${definition.name}`
+      })
+    }
+  });
+  const ai = Object.create(strapi2.ai, { mcp: { value: mcp } });
+  return new Proxy(strapi2, {
+    get: (target, property2, receiver) => property2 === "ai" ? ai : Reflect.get(target, property2, receiver)
+  });
+};
 const registerMcpTools = (strapi2) => {
   if (!strapi2.ai?.mcp?.isEnabled()) {
-    strapi2.log.info("[paul-brain] MCP is not enabled, skipping tool registration");
+    strapi2.log.info(
+      "[paul-brain] MCP is not enabled, skipping tool registration"
+    );
     return;
   }
-  strapi2.log.info("[paul-brain] Registering MCP tools...");
+  const prefix = strapi2.plugin(PLUGIN_NAME$1)?.config("toolPrefix") ?? "";
+  const scoped = withToolPrefix(strapi2, prefix);
+  let registered = 0;
   for (const tool of tools) {
     try {
-      tool.register(strapi2);
-      strapi2.log.debug(`[paul-brain] Registered tool: ${tool.register.name}`);
+      tool.register(scoped);
+      registered += 1;
     } catch (err) {
-      strapi2.log.error(`[paul-brain] Failed to register tool:`, err);
+      const message = err instanceof Error ? err.message : String(err);
+      if (message.includes("already registered")) {
+        strapi2.log.error(
+          `[paul-brain] Skipped a tool because its name is taken (${message}). Set a toolPrefix for paul-brain in config/plugins.ts, for example 'brain_'.`
+        );
+      } else {
+        strapi2.log.error(`[paul-brain] Failed to register a tool: ${message}`);
+      }
     }
   }
-  strapi2.log.info(`[paul-brain] Registered ${tools.length} MCP tools`);
+  strapi2.log.info(
+    `[paul-brain] Registered ${registered} of ${tools.length} MCP tools${prefix ? ` with prefix "${prefix}"` : ""}`
+  );
+};
+const register = ({ strapi: strapi2 }) => {
+  const actionProvider = strapi2.service("admin::permission").actionProvider;
+  const existingActions = PERMISSIONS.filter(
+    (permission) => actionProvider.has(`plugin::paul-brain.${permission.uid}`)
+  );
+  const newActions = PERMISSIONS.filter(
+    (permission) => !actionProvider.has(`plugin::paul-brain.${permission.uid}`)
+  );
+  if (newActions.length > 0) {
+    actionProvider.registerMany(newActions);
+    strapi2.log.info(
+      `[paul-brain] Registered ${newActions.length} new permission actions in register phase`
+    );
+  }
+  if (existingActions.length > 0) {
+    strapi2.log.debug(
+      `[paul-brain] Skipped ${existingActions.length} already-registered permission actions`
+    );
+  }
+  registerMcpTools(strapi2);
+  strapi2.log.debug("[paul-brain] Plugin registered");
 };
 const bootstrap = async ({ strapi: strapi2 }) => {
-  registerMcpTools(strapi2);
   strapi2.log.info("[paul-brain] Bootstrap complete");
 };
-const kind$d = "collectionType";
-const collectionName$d = "paul_brain_notes";
-const info$d = {
+const kind$e = "collectionType";
+const collectionName$e = "paul_brain_notes";
+const info$e = {
   singularName: "note",
   pluralName: "notes",
   displayName: "Note",
   description: "Brain notes: facts, preferences, ideas, todos, logs, and references"
 };
-const options$d = {
+const options$e = {
   draftAndPublish: false
 };
-const pluginOptions$d = {};
-const attributes$d = {
+const pluginOptions$e = {};
+const attributes$e = {
   title: {
     type: "string",
     required: true
@@ -27366,28 +27675,28 @@ const attributes$d = {
     mappedBy: "notes"
   }
 };
-const schema$d = {
-  kind: kind$d,
-  collectionName: collectionName$d,
-  info: info$d,
-  options: options$d,
-  pluginOptions: pluginOptions$d,
-  attributes: attributes$d
+const schema$e = {
+  kind: kind$e,
+  collectionName: collectionName$e,
+  info: info$e,
+  options: options$e,
+  pluginOptions: pluginOptions$e,
+  attributes: attributes$e
 };
-const note = { schema: schema$d };
-const kind$c = "collectionType";
-const collectionName$c = "paul_brain_people";
-const info$c = {
+const note = { schema: schema$e };
+const kind$d = "collectionType";
+const collectionName$d = "paul_brain_people";
+const info$d = {
   singularName: "person",
   pluralName: "people",
   displayName: "Person",
   description: "People in Paul's network"
 };
-const options$c = {
+const options$d = {
   draftAndPublish: false
 };
-const pluginOptions$c = {};
-const attributes$c = {
+const pluginOptions$d = {};
+const attributes$d = {
   name: {
     type: "string",
     required: true
@@ -27451,28 +27760,28 @@ const attributes$c = {
     type: "datetime"
   }
 };
-const schema$c = {
-  kind: kind$c,
-  collectionName: collectionName$c,
-  info: info$c,
-  options: options$c,
-  pluginOptions: pluginOptions$c,
-  attributes: attributes$c
+const schema$d = {
+  kind: kind$d,
+  collectionName: collectionName$d,
+  info: info$d,
+  options: options$d,
+  pluginOptions: pluginOptions$d,
+  attributes: attributes$d
 };
-const person = { schema: schema$c };
-const kind$b = "collectionType";
-const collectionName$b = "paul_brain_projects";
-const info$b = {
+const person = { schema: schema$d };
+const kind$c = "collectionType";
+const collectionName$c = "paul_brain_projects";
+const info$c = {
   singularName: "project",
   pluralName: "projects",
   displayName: "Project",
   description: "Paul's projects and initiatives"
 };
-const options$b = {
+const options$c = {
   draftAndPublish: false
 };
-const pluginOptions$b = {};
-const attributes$b = {
+const pluginOptions$c = {};
+const attributes$c = {
   name: {
     type: "string",
     required: true
@@ -27557,28 +27866,28 @@ const attributes$b = {
     type: "datetime"
   }
 };
-const schema$b = {
-  kind: kind$b,
-  collectionName: collectionName$b,
-  info: info$b,
-  options: options$b,
-  pluginOptions: pluginOptions$b,
-  attributes: attributes$b
+const schema$c = {
+  kind: kind$c,
+  collectionName: collectionName$c,
+  info: info$c,
+  options: options$c,
+  pluginOptions: pluginOptions$c,
+  attributes: attributes$c
 };
-const project = { schema: schema$b };
-const kind$a = "collectionType";
-const collectionName$a = "paul_brain_decisions";
-const info$a = {
+const project = { schema: schema$c };
+const kind$b = "collectionType";
+const collectionName$b = "paul_brain_decisions";
+const info$b = {
   singularName: "decision",
   pluralName: "decisions",
   displayName: "Decision",
   description: "Architecture decisions and key choices"
 };
-const options$a = {
+const options$b = {
   draftAndPublish: false
 };
-const pluginOptions$a = {};
-const attributes$a = {
+const pluginOptions$b = {};
+const attributes$b = {
   title: {
     type: "string",
     required: true
@@ -27643,28 +27952,28 @@ const attributes$a = {
     type: "datetime"
   }
 };
-const schema$a = {
-  kind: kind$a,
-  collectionName: collectionName$a,
-  info: info$a,
-  options: options$a,
-  pluginOptions: pluginOptions$a,
-  attributes: attributes$a
+const schema$b = {
+  kind: kind$b,
+  collectionName: collectionName$b,
+  info: info$b,
+  options: options$b,
+  pluginOptions: pluginOptions$b,
+  attributes: attributes$b
 };
-const decision = { schema: schema$a };
-const kind$9 = "collectionType";
-const collectionName$9 = "paul_brain_sources";
-const info$9 = {
+const decision = { schema: schema$b };
+const kind$a = "collectionType";
+const collectionName$a = "paul_brain_sources";
+const info$a = {
   singularName: "source",
   pluralName: "sources",
   displayName: "Source",
   description: "External sources: videos, articles, transcripts, chats"
 };
-const options$9 = {
+const options$a = {
   draftAndPublish: false
 };
-const pluginOptions$9 = {};
-const attributes$9 = {
+const pluginOptions$a = {};
+const attributes$a = {
   title: {
     type: "string",
     required: true
@@ -27725,28 +28034,28 @@ const attributes$9 = {
     type: "datetime"
   }
 };
-const schema$9 = {
-  kind: kind$9,
-  collectionName: collectionName$9,
-  info: info$9,
-  options: options$9,
-  pluginOptions: pluginOptions$9,
-  attributes: attributes$9
+const schema$a = {
+  kind: kind$a,
+  collectionName: collectionName$a,
+  info: info$a,
+  options: options$a,
+  pluginOptions: pluginOptions$a,
+  attributes: attributes$a
 };
-const source = { schema: schema$9 };
-const kind$8 = "collectionType";
-const collectionName$8 = "paul_brain_retros";
-const info$8 = {
+const source = { schema: schema$a };
+const kind$9 = "collectionType";
+const collectionName$9 = "paul_brain_retros";
+const info$9 = {
   singularName: "retro",
   pluralName: "retros",
   displayName: "Retro",
   description: "Failure on real work + fix"
 };
-const options$8 = {
+const options$9 = {
   draftAndPublish: false
 };
-const pluginOptions$8 = {};
-const attributes$8 = {
+const pluginOptions$9 = {};
+const attributes$9 = {
   title: {
     type: "string",
     required: true
@@ -27787,28 +28096,28 @@ const attributes$8 = {
     inversedBy: "retros"
   }
 };
-const schema$8 = {
-  kind: kind$8,
-  collectionName: collectionName$8,
-  info: info$8,
-  options: options$8,
-  pluginOptions: pluginOptions$8,
-  attributes: attributes$8
+const schema$9 = {
+  kind: kind$9,
+  collectionName: collectionName$9,
+  info: info$9,
+  options: options$9,
+  pluginOptions: pluginOptions$9,
+  attributes: attributes$9
 };
-const retro = { schema: schema$8 };
-const kind$7 = "collectionType";
-const collectionName$7 = "paul_brain_gaps";
-const info$7 = {
+const retro = { schema: schema$9 };
+const kind$8 = "collectionType";
+const collectionName$8 = "paul_brain_gaps";
+const info$8 = {
   singularName: "gap",
   pluralName: "gaps",
   displayName: "Gap",
   description: "Request nothing handled well"
 };
-const options$7 = {
+const options$8 = {
   draftAndPublish: false
 };
-const pluginOptions$7 = {};
-const attributes$7 = {
+const pluginOptions$8 = {};
+const attributes$8 = {
   title: {
     type: "string",
     required: true
@@ -27847,28 +28156,28 @@ const attributes$7 = {
     "default": []
   }
 };
-const schema$7 = {
-  kind: kind$7,
-  collectionName: collectionName$7,
-  info: info$7,
-  options: options$7,
-  pluginOptions: pluginOptions$7,
-  attributes: attributes$7
+const schema$8 = {
+  kind: kind$8,
+  collectionName: collectionName$8,
+  info: info$8,
+  options: options$8,
+  pluginOptions: pluginOptions$8,
+  attributes: attributes$8
 };
-const gap = { schema: schema$7 };
-const kind$6 = "collectionType";
-const collectionName$6 = "paul_brain_capabilities";
-const info$6 = {
+const gap = { schema: schema$8 };
+const kind$7 = "collectionType";
+const collectionName$7 = "paul_brain_capabilities";
+const info$7 = {
   singularName: "capability",
   pluralName: "capabilities",
   displayName: "Capability",
   description: "What a system can and CANNOT do, probed and dated"
 };
-const options$6 = {
+const options$7 = {
   draftAndPublish: false
 };
-const pluginOptions$6 = {};
-const attributes$6 = {
+const pluginOptions$7 = {};
+const attributes$7 = {
   system: {
     type: "string",
     required: true
@@ -27891,28 +28200,28 @@ const attributes$6 = {
     type: "text"
   }
 };
-const schema$6 = {
-  kind: kind$6,
-  collectionName: collectionName$6,
-  info: info$6,
-  options: options$6,
-  pluginOptions: pluginOptions$6,
-  attributes: attributes$6
+const schema$7 = {
+  kind: kind$7,
+  collectionName: collectionName$7,
+  info: info$7,
+  options: options$7,
+  pluginOptions: pluginOptions$7,
+  attributes: attributes$7
 };
-const capability = { schema: schema$6 };
-const kind$5 = "collectionType";
-const collectionName$5 = "paul_brain_rules";
-const info$5 = {
+const capability = { schema: schema$7 };
+const kind$6 = "collectionType";
+const collectionName$6 = "paul_brain_rules";
+const info$6 = {
   singularName: "rule",
   pluralName: "rules",
   displayName: "Rule",
   description: "Deterministic routing/handling rules editable in admin"
 };
-const options$5 = {
+const options$6 = {
   draftAndPublish: false
 };
-const pluginOptions$5 = {};
-const attributes$5 = {
+const pluginOptions$6 = {};
+const attributes$6 = {
   name: {
     type: "string",
     required: true
@@ -27934,28 +28243,28 @@ const attributes$5 = {
     "default": true
   }
 };
-const schema$5 = {
-  kind: kind$5,
-  collectionName: collectionName$5,
-  info: info$5,
-  options: options$5,
-  pluginOptions: pluginOptions$5,
-  attributes: attributes$5
+const schema$6 = {
+  kind: kind$6,
+  collectionName: collectionName$6,
+  info: info$6,
+  options: options$6,
+  pluginOptions: pluginOptions$6,
+  attributes: attributes$6
 };
-const rule = { schema: schema$5 };
-const kind$4 = "collectionType";
-const collectionName$4 = "paul_brain_todos";
-const info$4 = {
+const rule = { schema: schema$6 };
+const kind$5 = "collectionType";
+const collectionName$5 = "paul_brain_todos";
+const info$5 = {
   singularName: "todo",
   pluralName: "todos",
   displayName: "Todo",
   description: "Task management for Paul's work"
 };
-const options$4 = {
+const options$5 = {
   draftAndPublish: false
 };
-const pluginOptions$4 = {};
-const attributes$4 = {
+const pluginOptions$5 = {};
+const attributes$5 = {
   title: {
     type: "string",
     required: true
@@ -28047,28 +28356,28 @@ const attributes$4 = {
     target: "plugin::paul-brain.todo"
   }
 };
-const schema$4 = {
-  kind: kind$4,
-  collectionName: collectionName$4,
-  info: info$4,
-  options: options$4,
-  pluginOptions: pluginOptions$4,
-  attributes: attributes$4
+const schema$5 = {
+  kind: kind$5,
+  collectionName: collectionName$5,
+  info: info$5,
+  options: options$5,
+  pluginOptions: pluginOptions$5,
+  attributes: attributes$5
 };
-const todo = { schema: schema$4 };
-const kind$3 = "collectionType";
-const collectionName$3 = "paul_brain_goals";
-const info$3 = {
+const todo = { schema: schema$5 };
+const kind$4 = "collectionType";
+const collectionName$4 = "paul_brain_goals";
+const info$4 = {
   singularName: "goal",
   pluralName: "goals",
   displayName: "Goal",
   description: "Goals with daily check-ins and streak tracking"
 };
-const options$3 = {
+const options$4 = {
   draftAndPublish: false
 };
-const pluginOptions$3 = {};
-const attributes$3 = {
+const pluginOptions$4 = {};
+const attributes$4 = {
   title: {
     type: "string",
     required: true
@@ -28129,28 +28438,28 @@ const attributes$3 = {
     mappedBy: "goal"
   }
 };
-const schema$3 = {
-  kind: kind$3,
-  collectionName: collectionName$3,
-  info: info$3,
-  options: options$3,
-  pluginOptions: pluginOptions$3,
-  attributes: attributes$3
+const schema$4 = {
+  kind: kind$4,
+  collectionName: collectionName$4,
+  info: info$4,
+  options: options$4,
+  pluginOptions: pluginOptions$4,
+  attributes: attributes$4
 };
-const goal = { schema: schema$3 };
-const kind$2 = "collectionType";
-const collectionName$2 = "paul_brain_goal_checkins";
-const info$2 = {
+const goal = { schema: schema$4 };
+const kind$3 = "collectionType";
+const collectionName$3 = "paul_brain_goal_checkins";
+const info$3 = {
   singularName: "goal-checkin",
   pluralName: "goal-checkins",
   displayName: "Goal Checkin",
   description: "Daily or weekly check-ins for goals"
 };
-const options$2 = {
+const options$3 = {
   draftAndPublish: false
 };
-const pluginOptions$2 = {};
-const attributes$2 = {
+const pluginOptions$3 = {};
+const attributes$3 = {
   goal: {
     type: "relation",
     relation: "manyToOne",
@@ -28172,28 +28481,28 @@ const attributes$2 = {
     type: "string"
   }
 };
-const schema$2 = {
-  kind: kind$2,
-  collectionName: collectionName$2,
-  info: info$2,
-  options: options$2,
-  pluginOptions: pluginOptions$2,
-  attributes: attributes$2
+const schema$3 = {
+  kind: kind$3,
+  collectionName: collectionName$3,
+  info: info$3,
+  options: options$3,
+  pluginOptions: pluginOptions$3,
+  attributes: attributes$3
 };
-const goalCheckin = { schema: schema$2 };
-const kind$1 = "collectionType";
-const collectionName$1 = "paul_brain_resources";
-const info$1 = {
+const goalCheckin = { schema: schema$3 };
+const kind$2 = "collectionType";
+const collectionName$2 = "paul_brain_resources";
+const info$2 = {
   singularName: "resource",
   pluralName: "resources",
   displayName: "Resource",
   description: "Finished deliverables: guides, reports, pages, and links"
 };
-const options$1 = {
+const options$2 = {
   draftAndPublish: false
 };
-const pluginOptions$1 = {};
-const attributes$1 = {
+const pluginOptions$2 = {};
+const attributes$2 = {
   title: {
     type: "string",
     required: true
@@ -28302,27 +28611,27 @@ const attributes$1 = {
     target: "plugin::paul-brain.resource"
   }
 };
-const schema$1 = {
-  kind: kind$1,
-  collectionName: collectionName$1,
-  info: info$1,
-  options: options$1,
-  pluginOptions: pluginOptions$1,
-  attributes: attributes$1
+const schema$2 = {
+  kind: kind$2,
+  collectionName: collectionName$2,
+  info: info$2,
+  options: options$2,
+  pluginOptions: pluginOptions$2,
+  attributes: attributes$2
 };
-const resource = { schema: schema$1 };
-const kind = "collectionType";
-const collectionName = "paul_brain_audit_events";
-const info = {
+const resource = { schema: schema$2 };
+const kind$1 = "collectionType";
+const collectionName$1 = "paul_brain_audit_events";
+const info$1 = {
   singularName: "audit-event",
   pluralName: "audit-events",
   displayName: "Audit Event",
   description: "Field-name audit trail for brain writes and deletes. No note content is stored."
 };
-const options = {
+const options$1 = {
   draftAndPublish: false
 };
-const pluginOptions = {
+const pluginOptions$1 = {
   "content-manager": {
     visible: true
   },
@@ -28330,7 +28639,7 @@ const pluginOptions = {
     visible: false
   }
 };
-const attributes = {
+const attributes$1 = {
   at: {
     type: "datetime",
     required: true
@@ -28355,6 +28664,73 @@ const attributes = {
     "default": []
   }
 };
+const schema$1 = {
+  kind: kind$1,
+  collectionName: collectionName$1,
+  info: info$1,
+  options: options$1,
+  pluginOptions: pluginOptions$1,
+  attributes: attributes$1
+};
+const auditEvent = {
+  schema: schema$1
+};
+const kind = "collectionType";
+const collectionName = "paul_brain_skills";
+const info = {
+  singularName: "skill",
+  pluralName: "skills",
+  displayName: "Skill",
+  description: "Step-by-step instructions agents load on demand. Agents draft skills disabled; a person enables them in the admin."
+};
+const options = {
+  draftAndPublish: false
+};
+const pluginOptions = {};
+const attributes = {
+  name: {
+    type: "string",
+    required: true,
+    regex: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+  },
+  title: {
+    type: "string",
+    required: true
+  },
+  whenToUse: {
+    type: "text",
+    required: true,
+    maxLength: 500
+  },
+  instructions: {
+    type: "richtext",
+    required: true
+  },
+  version: {
+    type: "integer",
+    "default": 1,
+    min: 1
+  },
+  enabled: {
+    type: "boolean",
+    "default": false
+  },
+  tags: {
+    type: "json",
+    "default": []
+  },
+  proposedBy: {
+    type: "string"
+  },
+  changeNote: {
+    type: "text"
+  },
+  basedOnGap: {
+    type: "relation",
+    relation: "manyToOne",
+    target: "plugin::paul-brain.gap"
+  }
+};
 const schema = {
   kind,
   collectionName,
@@ -28363,9 +28739,7 @@ const schema = {
   pluginOptions,
   attributes
 };
-const auditEvent = {
-  schema
-};
+const skill = { schema };
 const contentTypes = {
   note,
   person,
@@ -28380,7 +28754,8 @@ const contentTypes = {
   goal,
   "goal-checkin": goalCheckin,
   resource,
-  "audit-event": auditEvent
+  "audit-event": auditEvent,
+  skill
 };
 const services = {
   brain,
@@ -28460,13 +28835,24 @@ const controller = ({ strapi: strapi2 }) => ({
 const controllers = {
   resourceFile: controller
 };
+const config = {
+  default: { toolPrefix: "" },
+  validator(config2) {
+    if (config2.toolPrefix !== void 0 && !/^[a-z0-9_]*$/.test(config2.toolPrefix)) {
+      throw new Error(
+        '[paul-brain] config.toolPrefix may only use a-z, 0-9 and _ (for example "brain_")'
+      );
+    }
+  }
+};
 const index = {
-  register: register$I,
+  register,
   bootstrap,
   contentTypes,
   services,
   routes,
-  controllers
+  controllers,
+  config
 };
 export {
   index as default
