@@ -2,6 +2,7 @@ import type { Core } from '@strapi/strapi';
 import { z } from '@strapi/utils';
 import { getActionId } from '../permissions';
 import { getUid } from '../types';
+import { sanitizeOutput } from '../sanitize';
 
 export const register = (strapi: Core.Strapi) => {
   strapi.ai.mcp.registerTool({
@@ -30,7 +31,7 @@ export const register = (strapi: Core.Strapi) => {
       policies: [{ action: getActionId('read') }],
     },
     
-    createHandler: (strapi) => async ({ args, context }) => {
+    createHandler: (strapi) => async ({ args }) => {
       const uid = getUid('rule');
       const limit = args.limit || 50;
       
@@ -45,15 +46,9 @@ export const register = (strapi: Core.Strapi) => {
         limit,
       });
 
-      const sanitized = await Promise.all(
-        items.map(async (item) => {
-          try {
-            return await strapi.contentAPI.sanitize.output(item, uid, context.userAbility);
-          } catch (err) {
-            return item;
-          }
-        })
-      );
+      const sanitized = (
+        await Promise.all(items.map((item) => sanitizeOutput(strapi, item, uid)))
+      ).filter((item): item is NonNullable<typeof item> => item !== null);
 
       const output = {
         items: sanitized.map(item => ({

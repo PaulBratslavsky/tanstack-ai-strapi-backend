@@ -78,6 +78,19 @@ const config = ({ env }: Core.Config.Shared.ConfigParams): Core.Config.Plugin =>
   'paul-brain': {
     enabled: true,
     resolve: './src/plugins/paul-brain',
+    config: {
+      // Prefix for every paul-brain MCP tool name ('' keeps today's names).
+      // Set PAUL_BRAIN_TOOL_PREFIX=brain_ to get brain_remember, brain_load_skill, ...
+      toolPrefix: env('PAUL_BRAIN_TOOL_PREFIX', ''),
+    },
+  },
+
+  // OAuth 2.1 sign-in for /mcp, so ChatGPT and claude.ai connectors can connect
+  // with a Strapi admin login. Admin-token bearer requests keep working unchanged.
+  // Needs ENCRYPTION_KEY (config/admin.ts) and, in production, PUBLIC_URL + proxy
+  // (config/env/production/server.ts) so clients find the sign-in page.
+  'strapi-oauth-mcp-manager': {
+    enabled: true,
   },
 
   'agent-bus': {

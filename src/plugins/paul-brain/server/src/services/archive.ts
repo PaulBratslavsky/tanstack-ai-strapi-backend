@@ -13,6 +13,15 @@ export function isArchivedRecord(type: string, entity: { archived?: boolean; sta
 }
 
 /**
+ * Rows search must never return: archived records, and skills that are not enabled
+ * (drafts wait for a person to enable them; list_skills and get_briefing still count them).
+ */
+export function isHiddenFromSearch(type: string, entity: { archived?: boolean; state?: string; enabled?: boolean } | null | undefined): boolean {
+  if (isArchivedRecord(type, entity)) return true;
+  return type === 'skill' && entity?.enabled !== true;
+}
+
+/**
  * Document-service filter that keeps live rows.
  * Boolean columns added later may be null on old rows, so null counts as not archived.
  * Resource lifecycle is the `state` enumeration (`draft` | `final` | `archived`).

@@ -67,7 +67,8 @@ function captureTool() {
       },
     },
     log: { warn() {} },
-    contentAPI: {
+    getModel: (uid: string) => ({ uid }),
+      contentAPI: {
       sanitize: {
         output: async (entity: any) => ({ ...entity, sanitized: true }),
       },
@@ -106,11 +107,21 @@ function captureTool() {
   return {
     tool,
     lookedUp,
-    handler: tool.createHandler(strapi),
+    handler: tool.createHandler(strapi, { userAbility: { can: () => true } }),
+    handlerWithout: (action: string) =>
+      tool.createHandler(strapi, { userAbility: { can: (a: string) => a !== action } }),
   };
 }
 
 describe('get_entity', () => {
+  it('refuses a skill when the token lacks skill.read, and still serves other types', async () => {
+    const { handlerWithout } = captureTool();
+    const handler = handlerWithout('plugin::paul-brain.skill.read');
+    await expect(handler({ args: { type: 'skill', identifier: 'weekly-report' } })).rejects.toThrow(/skill\.read/);
+    const note = await handler({ args: { type: 'note', identifier: 'note-slug' } });
+    expect(note.structuredContent.entity).toMatchObject({ slug: 'note-slug' });
+  });
+
   it('loads every entity kind, including resource, by documentId or slug', async () => {
     const { tool, handler, lookedUp } = captureTool();
     const schema = tool.resolveInputSchema();

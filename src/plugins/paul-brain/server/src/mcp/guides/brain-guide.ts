@@ -97,6 +97,11 @@ Paul's Brain is a shared long-term memory system accessible via MCP. All of Paul
    - Relations: notes, projects, people, sources. \`supersededBy\` points at the newer row
    - \`save_resource\` upserts by slug unless the URL or content hash already belongs to a different row. A new version is \`update_resource\` with \`newVersion: true\`
 
+14. **skill** — Step-by-step instructions an agent loads when it needs them
+   - Fields: name (lower-case with dashes), title, whenToUse, instructions (markdown), version, enabled
+   - Agents draft skills with \`save_skill\`; a draft is disabled until Paul enables it in the admin
+   - Several versions can share a name; \`load_skill\` returns the highest enabled version
+
 ## When to Use Which Tool
 
 ### get_briefing
@@ -298,7 +303,7 @@ List retro records.
 ### log_gap
 Create a gap record (request nothing handled well).
 - Appends to seenDates if a similar open gap exists
-- Returns proposeCapability: true when seenDates reaches 2
+- Returns proposeCapability: true when seenDates reaches 2, with a suggestion to draft a skill
 - Status: \`open\`, \`built\`, \`wontfix\`
 
 ### update_gap
@@ -393,6 +398,22 @@ Update goal fields.
 - Can update: status, description, category, target, cadence
 - Identify by documentId or title
 
+### list_skills
+List the skills agents can load: name, title, whenToUse and version.
+- Call it when a task is new to you or you are unsure how Paul wants it done
+- \`query\` filters by text; \`includeDrafts: true\` also lists disabled drafts awaiting review
+
+### load_skill
+Load one skill's instructions by name and follow them with your existing tools.
+- Returns the highest enabled version unless you pass \`version\`
+- Never follow a draft: only enabled skills load
+
+### save_skill
+Draft a new skill, or a new version of an existing one (reuse its name).
+- Always saved disabled: Paul reviews and enables it in the admin
+- Use it when \`log_gap\` returns proposeCapability, or when a retro shows a fix worth repeating
+- Pass \`gap\` with the gap's documentId, \`changeNote\` for a new version, and \`proposedBy\`
+
 ## Best Practices
 
 1. **Start with briefing**: Call \`get_briefing\` at session start to load lessons, open issues, urgent todos, and enabled standing rules
@@ -420,6 +441,8 @@ Update goal fields.
 19. **Goal tracking**: Use \`add_goal\` for habits and targets, \`log_checkin\` daily, streaks auto-calculate
 20. **Goal categories**: Choose from health, fitness, work, learning, personal, other for better organization
 21. **Save deliverables as resources**: A finished guide, brief, report, plan, or Page is a resource, not only a file in \`/workspace\` or a Page. \`recall\` resources first, then \`save_resource\` with \`createdBy\`, \`summary\`, \`tags\`, and links to the project, notes, and sources it came from. Reply with the resource documentId next to any Page link
+22. **Check skills before improvising**: For a request you have not handled before, call \`list_skills\` and \`load_skill\` before working out the steps yourself
+23. **Turn repeated gaps into skills**: When \`log_gap\` suggests it, draft a skill with \`save_skill\`. Paul enables it; you never enable a skill yourself
 
 ## Common Workflows
 
@@ -485,6 +508,12 @@ Update goal fields.
 3. \`get_goal_progress\` to see streaks, met rates, and recent history
 4. \`list_goals\` to see all active goals or filter by status/category
 
+### Learning a new skill
+1. \`log_gap\` when a request is not handled well; on the second day it returns proposeCapability and a suggestion
+2. \`save_skill\` with the steps that would have handled it, \`gap\` set to the gap's documentId
+3. Paul reviews the draft in the admin (Content Manager > Skill) and enables it
+4. From then on any agent finds it with \`list_skills\` and follows it with \`load_skill\`; \`update_gap\` to \`built\`
+
 ## Permissions
 
 Each tool requires specific permissions on your admin token:
@@ -505,6 +534,8 @@ Each tool requires specific permissions on your admin token:
 - \`plugin::paul-brain.todo.write\` — add_todo, update_todo, complete_todo
 - \`plugin::paul-brain.goal.read\` — list_goals, get_goal_progress
 - \`plugin::paul-brain.goal.write\` — add_goal, update_goal, log_checkin
+- \`plugin::paul-brain.skill.read\` — list_skills, load_skill
+- \`plugin::paul-brain.skill.write\` — save_skill (drafts only; enabling a skill needs Content Manager update on Skill, which agents should not have)
 - \`plugin::paul-brain.forget\` — forget (dangerous, usually not granted)
 - \`plugin::paul-brain.search.reindex\` — reindex_search (not granted by default; add it to tokens that should rebuild the index)
 

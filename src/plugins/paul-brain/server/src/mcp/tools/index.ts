@@ -35,6 +35,9 @@ import * as kbStats from './kb-stats';
 import * as upsertSource from './upsert-source';
 import * as updateSource from './update-source';
 import * as upsertPerson from './upsert-person';
+import * as listSkills from './list-skills';
+import * as loadSkill from './load-skill';
+import * as saveSkill from './save-skill';
 import * as saveResource from './save-resource';
 import * as getResource from './get-resource';
 import * as listResources from './list-resources';
@@ -88,4 +91,7 @@ export const tools = [
   healthCheck,
   reindexSearch,
   getBriefing,
+  listSkills,
+  loadSkill,
+  saveSkill,
 ];

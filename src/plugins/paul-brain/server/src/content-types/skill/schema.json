@@ -1,0 +1,58 @@
+{
+  "kind": "collectionType",
+  "collectionName": "paul_brain_skills",
+  "info": {
+    "singularName": "skill",
+    "pluralName": "skills",
+    "displayName": "Skill",
+    "description": "Step-by-step instructions agents load on demand. Agents draft skills disabled; a person enables them in the admin."
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "name": {
+      "type": "string",
+      "required": true,
+      "regex": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "title": {
+      "type": "string",
+      "required": true
+    },
+    "whenToUse": {
+      "type": "text",
+      "required": true,
+      "maxLength": 500
+    },
+    "instructions": {
+      "type": "richtext",
+      "required": true
+    },
+    "version": {
+      "type": "integer",
+      "default": 1,
+      "min": 1
+    },
+    "enabled": {
+      "type": "boolean",
+      "default": false
+    },
+    "tags": {
+      "type": "json",
+      "default": []
+    },
+    "proposedBy": {
+      "type": "string"
+    },
+    "changeNote": {
+      "type": "text"
+    },
+    "basedOnGap": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::paul-brain.gap"
+    }
+  }
+}

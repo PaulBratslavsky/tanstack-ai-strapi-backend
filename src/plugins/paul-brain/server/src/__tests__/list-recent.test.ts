@@ -6,6 +6,7 @@ describe('list_recent', () => {
     let handler: (input: { args: any; context: any }) => Promise<any> = async () => ({});
     const strapi = {
       log: { warn() {}, info() {}, error() {} },
+      getModel: (uid: string) => ({ uid }),
       contentAPI: {
         sanitize: {
           async output(item: any) {

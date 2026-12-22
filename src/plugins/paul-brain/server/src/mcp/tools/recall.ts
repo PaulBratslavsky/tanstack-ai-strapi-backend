@@ -12,7 +12,7 @@ export const register = (strapi: Core.Strapi) => {
     
     resolveInputSchema: () => z.object({
       query: z.string().describe('Search query (keywords)'),
-      types: z.array(z.enum(['note', 'person', 'project', 'decision', 'source', 'retro', 'gap', 'capability', 'rule', 'todo', 'goal', 'goal-checkin', 'resource'])).optional().describe('Limit search to these types (default: notes, people, projects, decisions, sources, resources, and todos)'),
+      types: z.array(z.enum(['note', 'person', 'project', 'decision', 'source', 'retro', 'gap', 'capability', 'rule', 'todo', 'goal', 'goal-checkin', 'resource', 'skill'])).optional().describe('Limit search to these types (default: notes, people, projects, decisions, sources, resources, and todos). Pass ["skill"] to search enabled skills.'),
       kind: z.enum(['fact', 'preference', 'idea', 'todo', 'log', 'reference', 'lesson', 'video', 'taught']).optional().describe('Filter notes by kind'),
       tag: z.string().optional().describe('Filter by tag (notes and resources)'),
       videoId: z.string().optional().describe('Filter by videoId (notes only)'),

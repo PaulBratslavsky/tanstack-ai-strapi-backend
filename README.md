@@ -79,6 +79,12 @@ See the [MCP Guard documentation](https://github.com/PaulBratslavsky/strapi-mcp-
 
 ---
 
+## 🔑 OAuth for MCP clients
+
+This application includes [strapi-oauth-mcp-manager](https://github.com/PaulBratslavsky/strapi-oauth-mcp-manager), which makes Strapi an OAuth 2.1 server for `/mcp`. ChatGPT and claude.ai connectors can then connect with a Strapi admin login: the user signs in and picks one of their own Admin tokens, and the session gets that token's permissions. Clients that send `Authorization: Bearer <admin token>` keep working unchanged.
+
+It needs `ENCRYPTION_KEY` (read by `config/admin.ts`) and, on Strapi Cloud, `PUBLIC_URL` set to the app's public HTTPS address (`config/env/production/server.ts` already sets `url` and `proxy: true`), so clients find the sign-in page. Manage clients and sessions on the **MCP OAuth** page in the admin.
+
 ## ⚙️ Deployment
 
 Strapi gives you many possible deployment options for your project including [Strapi Cloud](https://cloud.strapi.io). Browse the [deployment section of the documentation](https://docs.strapi.io/dev-docs/deployment) to find the best solution for your use case.
