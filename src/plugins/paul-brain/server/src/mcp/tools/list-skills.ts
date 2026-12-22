@@ -2,7 +2,7 @@ import type { Core } from "@strapi/strapi";
 import { z } from "@strapi/utils";
 import { getActionId } from "../permissions";
 import { getUid } from "../types";
-import { stripNullish } from "../utils";
+import { stripNullish, toolRef, findAllRows } from "../utils";
 
 /** Keep the highest version per skill name. */
 export const latestPerName = <
@@ -24,7 +24,7 @@ export const register = (strapi: Core.Strapi) => {
     name: "list_skills",
     title: "List Skills",
     description:
-      "List the skills stored in the brain: name, title and when to use each one. Call it at the start of a task you are unsure how to do, then load_skill to get the steps. Only enabled skills are returned unless includeDrafts is true.",
+      `List the skills stored in the brain: name, title and when to use each one. Call it at the start of a task you are unsure how to do, then ${toolRef(strapi, "load_skill")} to get the steps. Only enabled skills are returned unless includeDrafts is true.`,
 
     resolveInputSchema: () =>
       z.object({
@@ -71,10 +71,10 @@ export const register = (strapi: Core.Strapi) => {
           }));
         }
 
-        const rows = await strapi.documents(getUid("skill") as any).findMany({
+        // Read every matching row before picking versions, so no skill is left out.
+        const rows = await findAllRows(strapi, getUid("skill"), {
           filters,
           fields: ["name", "title", "whenToUse", "version", "enabled"],
-          limit: 500,
         });
 
         // Enabled skills: the highest enabled version per name. Drafts: every draft is listed.

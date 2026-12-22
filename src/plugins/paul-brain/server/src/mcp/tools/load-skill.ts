@@ -2,7 +2,7 @@ import type { Core } from "@strapi/strapi";
 import { z } from "@strapi/utils";
 import { getActionId } from "../permissions";
 import { getUid } from "../types";
-import { stripNullish } from "../utils";
+import { stripNullish, toolRef } from "../utils";
 
 export const register = (strapi: Core.Strapi) => {
   strapi.ai.mcp.registerTool({
@@ -15,7 +15,7 @@ export const register = (strapi: Core.Strapi) => {
       z.object({
         name: z
           .string()
-          .describe('Skill name from list_skills, e.g. "weekly-report"'),
+          .describe(`Skill name from ${toolRef(strapi, "list_skills")}, e.g. "weekly-report"`),
         version: z
           .number()
           .int()
@@ -61,7 +61,7 @@ export const register = (strapi: Core.Strapi) => {
           throw new Error(
             `No enabled skill named "${args.name}"${
               args.version ? ` at version ${args.version}` : ""
-            }. Call list_skills to see the available names.`
+            }. Call ${toolRef(strapi, "list_skills")} to see the available names.`
           );
         }
 

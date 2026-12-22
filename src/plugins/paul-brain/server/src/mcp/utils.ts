@@ -127,3 +127,30 @@ export function sinceToUpdatedAt(since: string): string {
   if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return pacificMidnightIso(trimmed);
   return trimmed;
 }
+
+/** True when the calling token holds a paul-brain permission (same check Strapi runs for auth.policies). */
+export function canUse(context: unknown, uid: string): boolean {
+  const ability = (context as { userAbility?: { can?: (action: string) => boolean } } | undefined)?.userAbility;
+  return ability?.can?.(`plugin::paul-brain.${uid}`) === true;
+}
+
+/** A tool name as agents see it, with the toolPrefix from config/plugins.ts (empty by default). */
+export function toolRef(strapi: { plugin?: (name: string) => any }, name: string): string {
+  const prefix = (strapi.plugin?.('paul-brain')?.config?.('toolPrefix') as string | undefined) ?? '';
+  return `${prefix}${name}`;
+}
+
+/** Read every row that matches, page by page, so counts and "latest version" picks never miss a row. */
+export async function findAllRows(
+  strapi: any,
+  uid: string,
+  params: Record<string, unknown>,
+  pageSize = 500
+): Promise<any[]> {
+  const rows: any[] = [];
+  for (let start = 0; ; start += pageSize) {
+    const page = await strapi.documents(uid).findMany({ ...params, start, limit: pageSize });
+    rows.push(...page);
+    if (page.length < pageSize) return rows;
+  }
+}

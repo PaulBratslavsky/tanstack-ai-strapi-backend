@@ -12511,6 +12511,10 @@ var pathKeyExports = pathKey$1.exports;
 const path$2 = require$$0__default$3.default;
 const which = which_1;
 const getPathKey = pathKeyExports;
+function getPathExt(env2) {
+  const key = Object.keys(env2).find((name) => name.toUpperCase() === "PATHEXT");
+  return key ? env2[key] : void 0;
+}
 function resolveCommandAttempt(parsed, withoutPathExt) {
   const env2 = parsed.options.env || process.env;
   const cwd = process.cwd();
@@ -12526,7 +12530,7 @@ function resolveCommandAttempt(parsed, withoutPathExt) {
   try {
     resolved = which.sync(parsed.command, {
       path: env2[getPathKey({ env: env2 })],
-      pathExt: withoutPathExt ? path$2.delimiter : void 0
+      pathExt: withoutPathExt ? path$2.delimiter : getPathExt(env2)
     });
   } catch (e) {
   } finally {
@@ -12544,24 +12548,57 @@ function resolveCommand$1(parsed) {
 }
 var resolveCommand_1 = resolveCommand$1;
 var _escape = {};
-const metaCharsRegExp = /([()\][%!^"`<>&|;, *?])/g;
+const metaCharsRegExp = /([()\][!^"`<>&|;, *?])/g;
+const lineBreakRegExp = /[\r\n]/;
+function assertNoLineBreaks(arg) {
+  if (lineBreakRegExp.test(arg)) {
+    throw new TypeError("The command and its arguments cannot contain line breaks when executed through cmd.exe");
+  }
+}
+function escapePercent(arg) {
+  return arg.replace(/%/g, "%%cd:~,%");
+}
+function quoteArgument(arg, escapedQuote) {
+  let quoted = '"';
+  let backslashes = 0;
+  for (const char of arg) {
+    if (char === "\\") {
+      backslashes += 1;
+      continue;
+    }
+    if (char === '"') {
+      quoted += "\\".repeat(backslashes * 2) + escapedQuote;
+    } else {
+      quoted += "\\".repeat(backslashes) + char;
+    }
+    backslashes = 0;
+  }
+  return `${quoted}${"\\".repeat(backslashes * 2)}"`;
+}
 function escapeCommand(arg) {
-  arg = arg.replace(metaCharsRegExp, "^$1");
+  assertNoLineBreaks(arg);
+  return `"${escapePercent(arg)}"`;
+}
+function escapeArgument(arg) {
+  arg = `${arg}`;
+  assertNoLineBreaks(arg);
+  arg = quoteArgument(arg, '\\"');
+  arg = escapePercent(arg.replace(metaCharsRegExp, "^$1"));
   return arg;
 }
-function escapeArgument(arg, doubleEscapeMetaChars) {
+function escapeBatchCommand(arg) {
+  assertNoLineBreaks(arg);
+  return `"${escapePercent(arg)}"`;
+}
+function escapeBatchArgument(arg) {
   arg = `${arg}`;
-  arg = arg.replace(/(?=(\\+?)?)\1"/g, '$1$1\\"');
-  arg = arg.replace(/(?=(\\+?)?)\1$/, "$1$1");
-  arg = `"${arg}"`;
-  arg = arg.replace(metaCharsRegExp, "^$1");
-  if (doubleEscapeMetaChars) {
-    arg = arg.replace(metaCharsRegExp, "^$1");
-  }
-  return arg;
+  assertNoLineBreaks(arg);
+  return escapePercent(quoteArgument(arg, '""'));
 }
 _escape.command = escapeCommand;
 _escape.argument = escapeArgument;
+_escape.batchCommand = escapeBatchCommand;
+_escape.batchArgument = escapeBatchArgument;
 var shebangRegex$1 = /^#!(.*)/;
 const shebangRegex = shebangRegex$1;
 var shebangCommand$1 = (string2 = "") => {
@@ -12585,8 +12622,14 @@ function readShebang$1(command2) {
   try {
     fd = fs.openSync(command2, "r");
     fs.readSync(fd, buffer, 0, size, 0);
-    fs.closeSync(fd);
   } catch (e) {
+  } finally {
+    if (fd !== void 0) {
+      try {
+        fs.closeSync(fd);
+      } catch (e) {
+      }
+    }
   }
   return shebangCommand(buffer.toString());
 }
@@ -12597,7 +12640,8 @@ const escape = _escape;
 const readShebang = readShebang_1;
 const isWin$2 = process.platform === "win32";
 const isExecutableRegExp = /\.(?:com|exe)$/i;
-const isCmdShimRegExp = /node_modules[\\/].bin[\\/][^\\/]+\.cmd$/i;
+const isBatchFileRegExp = /\.(?:bat|cmd)$/i;
+const trailingDotsAndSpacesRegExp = /[.\s]+$/;
 function detectShebang(parsed) {
   parsed.file = resolveCommand(parsed);
   const shebang = parsed.file && readShebang(parsed.file);
@@ -12608,19 +12652,32 @@ function detectShebang(parsed) {
   }
   return parsed.file;
 }
+function isBatchFile(parsed, commandFile) {
+  if (commandFile) {
+    return isBatchFileRegExp.test(commandFile.replace(trailingDotsAndSpacesRegExp, ""));
+  }
+  const command2 = parsed.command.replace(trailingDotsAndSpacesRegExp, "");
+  const file = command2 !== parsed.command ? resolveCommand(Object.assign({}, parsed, { command: command2 })) : null;
+  return isBatchFileRegExp.test(file || command2);
+}
 function parseNonShell(parsed) {
   if (!isWin$2) {
     return parsed;
   }
+  parsed.command = parsed.command.replace(/"/g, "");
   const commandFile = detectShebang(parsed);
   const needsShell = !isExecutableRegExp.test(commandFile);
   if (parsed.options.forceShell || needsShell) {
-    const needsDoubleEscapeMetaChars = isCmdShimRegExp.test(commandFile);
     parsed.command = path$1.normalize(parsed.command);
-    parsed.command = escape.command(parsed.command);
-    parsed.args = parsed.args.map((arg) => escape.argument(arg, needsDoubleEscapeMetaChars));
+    if (isBatchFile(parsed, commandFile)) {
+      parsed.command = escape.batchCommand(commandFile ? path$1.normalize(commandFile) : parsed.command);
+      parsed.args = parsed.args.map((arg) => escape.batchArgument(arg));
+    } else {
+      parsed.command = escape.command(parsed.command);
+      parsed.args = parsed.args.map((arg) => escape.argument(arg));
+    }
     const shellCommand = [parsed.command].concat(parsed.args).join(" ");
-    parsed.args = ["/d", "/s", "/c", `"${shellCommand}"`];
+    parsed.args = ["/d", "/e:on", "/v:off", "/s", "/c", `"${shellCommand}"`];
     parsed.command = process.env.comspec || "cmd.exe";
     parsed.options.windowsVerbatimArguments = true;
   }
@@ -20545,6 +20602,22 @@ function sinceToUpdatedAt(since) {
   if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return pacificMidnightIso(trimmed);
   return trimmed;
 }
+function canUse(context, uid) {
+  const ability = context?.userAbility;
+  return ability?.can?.(`plugin::paul-brain.${uid}`) === true;
+}
+function toolRef(strapi2, name) {
+  const prefix = strapi2.plugin?.("paul-brain")?.config?.("toolPrefix") ?? "";
+  return `${prefix}${name}`;
+}
+async function findAllRows(strapi2, uid, params, pageSize = 500) {
+  const rows = [];
+  for (let start = 0; ; start += pageSize) {
+    const page = await strapi2.documents(uid).findMany({ ...params, start, limit: pageSize });
+    rows.push(...page);
+    if (page.length < pageSize) return rows;
+  }
+}
 const register$K = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "recall",
@@ -21104,7 +21177,10 @@ const register$J = (strapi2) => {
     auth: {
       policies: [{ action: getActionId("read") }]
     },
-    createHandler: (strapi22) => async ({ args }) => {
+    createHandler: (strapi22, context) => async ({ args }) => {
+      if (args.type === "skill" && !canUse(context, "skill.read")) {
+        throw new Error('Reading a skill needs the "List and load skills" permission (skill.read) on this token.');
+      }
       const uid = getUid(args.type);
       const attributes2 = strapi22.getModel?.(uid)?.attributes;
       const keyField = args.type === "skill" ? "name" : "slug";
@@ -21160,6 +21236,10 @@ function isArchivedRecord(type, entity) {
   if (FLAG_SET.has(type)) return entity.archived === true;
   return false;
 }
+function isHiddenFromSearch(type, entity) {
+  if (isArchivedRecord(type, entity)) return true;
+  return type === "skill" && entity?.enabled !== true;
+}
 function activeRecordFilter(type) {
   if (type === "resource") return { state: { $ne: "archived" } };
   if (FLAG_SET.has(type)) {
@@ -21209,8 +21289,10 @@ const register$I = (strapi2) => {
     auth: {
       policies: [{ action: getActionId("read") }]
     },
-    createHandler: (strapi22) => async ({ args }) => {
-      const types = args.types || [...CONTENT_TYPES];
+    createHandler: (strapi22, context) => async ({ args }) => {
+      const types = (args.types || [...CONTENT_TYPES]).filter(
+        (type) => type !== "skill" || canUse(context, "skill.read")
+      );
       const limit = args.limit || 25;
       const allItems = [];
       const errors = [];
@@ -21232,7 +21314,10 @@ const register$I = (strapi2) => {
           for (const item of items) {
             if (isArchivedRecord(type, item)) continue;
             const sanitized = await sanitizeOutput(strapi22, item, uid);
-            if (!sanitized) continue;
+            if (!sanitized) {
+              errors.push({ type, message: `A ${type} record was left out because it could not be sanitized.` });
+              continue;
+            }
             allItems.push({
               type,
               documentId: sanitized.documentId,
@@ -22212,7 +22297,7 @@ async function searchWithHybrid(strapi2, options2) {
     const byId = new Map(rows.map((row) => [row.documentId, row]));
     for (const hit of typed) {
       const entity = byId.get(hit.documentId);
-      if (!entity || isArchivedRecord(type, entity)) continue;
+      if (!entity || isHiddenFromSearch(type, entity)) continue;
       if (options2.tag && (type === "note" || type === "resource")) {
         const entityTags = Array.isArray(entity.tags) ? entity.tags : [];
         if (!entityTags.some((tag) => tag.toLowerCase() === options2.tag.toLowerCase())) continue;
@@ -22436,7 +22521,7 @@ ${data.body}`;
           }
         }
         for (const entity of entities) {
-          if (isArchivedRecord(type, entity)) continue;
+          if (isHiddenFromSearch(type, entity)) continue;
           if (tag && (type === "note" || type === "resource")) {
             const entityTags2 = Array.isArray(entity.tags) ? entity.tags : [];
             const hasMatchingTag = entityTags2.some(
@@ -26254,10 +26339,7 @@ const register$f = (strapi2) => {
       }));
       const waiting = await collectWaiting(strapi22, context?.userAbility);
       const skillUid = getUid("skill");
-      const skillRows = await strapi22.documents(skillUid).findMany({
-        fields: ["name", "enabled"],
-        limit: 1e3
-      });
+      const skillRows = await findAllRows(strapi22, skillUid, { fields: ["name", "enabled"] });
       const skillsEnabled = new Set(skillRows.filter((row) => row.enabled).map((row) => row.name)).size;
       const skillsAwaitingReview = skillRows.filter((row) => !row.enabled).length;
       const output = stripNullish({
@@ -26887,7 +26969,7 @@ const register$a = (strapi2) => {
   strapi2.ai.mcp.registerTool({
     name: "list_skills",
     title: "List Skills",
-    description: "List the skills stored in the brain: name, title and when to use each one. Call it at the start of a task you are unsure how to do, then load_skill to get the steps. Only enabled skills are returned unless includeDrafts is true.",
+    description: `List the skills stored in the brain: name, title and when to use each one. Call it at the start of a task you are unsure how to do, then ${toolRef(strapi2, "load_skill")} to get the steps. Only enabled skills are returned unless includeDrafts is true.`,
     resolveInputSchema: () => object({
       query: string().optional().describe(
         "Only skills whose name, title or whenToUse contains this text"
@@ -26919,10 +27001,9 @@ const register$a = (strapi2) => {
           [field]: { $containsi: args.query }
         }));
       }
-      const rows = await strapi22.documents(getUid("skill")).findMany({
+      const rows = await findAllRows(strapi22, getUid("skill"), {
         filters: filters2,
-        fields: ["name", "title", "whenToUse", "version", "enabled"],
-        limit: 500
+        fields: ["name", "title", "whenToUse", "version", "enabled"]
       });
       const enabled = latestPerName(
         rows.filter((row) => row.enabled)
@@ -26954,7 +27035,7 @@ const register$9 = (strapi2) => {
     title: "Load Skill",
     description: "Load a skill by name and return its step-by-step instructions. Returns the highest enabled version unless a version is given. Follow the instructions with the tools you already have.",
     resolveInputSchema: () => object({
-      name: string().describe('Skill name from list_skills, e.g. "weekly-report"'),
+      name: string().describe(`Skill name from ${toolRef(strapi2, "list_skills")}, e.g. "weekly-report"`),
       version: number().int().min(1).optional().describe(
         "A specific enabled version (default: the latest enabled one)"
       )
@@ -26983,7 +27064,7 @@ const register$9 = (strapi2) => {
       });
       if (!skill2) {
         throw new Error(
-          `No enabled skill named "${args.name}"${args.version ? ` at version ${args.version}` : ""}. Call list_skills to see the available names.`
+          `No enabled skill named "${args.name}"${args.version ? ` at version ${args.version}` : ""}. Call ${toolRef(strapi22, "list_skills")} to see the available names.`
         );
       }
       const output = stripNullish({

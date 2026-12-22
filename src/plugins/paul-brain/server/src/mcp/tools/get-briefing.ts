@@ -2,7 +2,7 @@ import type { Core } from '@strapi/strapi';
 import { z } from '@strapi/utils';
 import { getActionId } from '../permissions';
 import { getUid } from '../types';
-import { stripNullish, getTodayPST, getDaysAgoPST } from '../utils';
+import { stripNullish, getTodayPST, getDaysAgoPST, findAllRows } from '../utils';
 import { withActiveRecords } from '../../services/archive';
 import { collectWaiting } from '../../services/waiting';
 
@@ -225,10 +225,7 @@ export const register = (strapi: Core.Strapi) => {
 
       // Skills: how many agents can load, and how many drafts wait for Paul to enable them.
       const skillUid = getUid('skill');
-      const skillRows = await strapi.documents(skillUid as any).findMany({
-        fields: ['name', 'enabled'],
-        limit: 1000,
-      });
+      const skillRows = await findAllRows(strapi, skillUid, { fields: ['name', 'enabled'] });
       const skillsEnabled = new Set(skillRows.filter((row: any) => row.enabled).map((row: any) => row.name)).size;
       const skillsAwaitingReview = skillRows.filter((row: any) => !row.enabled).length;
 

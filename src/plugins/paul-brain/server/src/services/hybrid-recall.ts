@@ -1,6 +1,6 @@
 import type { Core } from '@strapi/strapi';
 import { getUid } from '../mcp/types';
-import { isArchivedRecord, withActiveRecords } from './archive';
+import { isArchivedRecord, isHiddenFromSearch, withActiveRecords } from './archive';
 
 const DEFAULT_TYPES = ['note', 'person', 'project', 'decision', 'source', 'resource', 'todo'];
 const NOTE_UID = 'plugin::paul-brain.note';
@@ -114,7 +114,7 @@ export async function searchWithHybrid(strapi: Core.Strapi, options: RecallOptio
     const byId = new Map(rows.map((row) => [row.documentId, row]));
     for (const hit of typed) {
       const entity = byId.get(hit.documentId);
-      if (!entity || isArchivedRecord(type, entity)) continue;
+      if (!entity || isHiddenFromSearch(type, entity)) continue;
       if (options.tag && (type === 'note' || type === 'resource')) {
         const entityTags = Array.isArray(entity.tags) ? entity.tags : [];
         if (!entityTags.some((tag: string) => tag.toLowerCase() === options.tag!.toLowerCase())) continue;

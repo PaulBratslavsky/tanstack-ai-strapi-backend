@@ -2,7 +2,7 @@ import type { Core } from '@strapi/strapi';
 import { z } from '@strapi/utils';
 import { getActionId } from '../permissions';
 import { getUid, CONTENT_TYPES } from '../types';
-import { stripNullish } from '../utils';
+import { stripNullish, canUse } from '../utils';
 import { isArchivedRecord, withActiveRecords } from '../../services/archive';
 import { sanitizeOutput } from '../sanitize';
 
@@ -39,8 +39,11 @@ export const register = (strapi: Core.Strapi) => {
       policies: [{ action: getActionId('read') }],
     },
     
-    createHandler: (strapi) => async ({ args }) => {
-      const types = args.types || [...CONTENT_TYPES];
+    createHandler: (strapi, context) => async ({ args }) => {
+      // Skills (and drafts) stay behind skill.read, as in list_skills and load_skill.
+      const types = (args.types || [...CONTENT_TYPES]).filter(
+        (type: string) => type !== 'skill' || canUse(context, 'skill.read')
+      );
       const limit = args.limit || 25;
       
       const allItems: any[] = [];
@@ -67,7 +70,10 @@ export const register = (strapi: Core.Strapi) => {
           for (const item of items) {
             if (isArchivedRecord(type, item)) continue;
             const sanitized = await sanitizeOutput(strapi, item, uid);
-            if (!sanitized) continue;
+            if (!sanitized) {
+              errors.push({ type, message: `A ${type} record was left out because it could not be sanitized.` });
+              continue;
+            }
 
             allItems.push({
               type,

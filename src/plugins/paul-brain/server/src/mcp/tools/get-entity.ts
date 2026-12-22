@@ -4,6 +4,7 @@ import { getActionId } from '../permissions';
 import { getUid } from '../types';
 import { publicFileView } from '../../services/resource-file';
 import { sanitizeOutput } from '../sanitize';
+import { canUse } from '../utils';
 
 export const register = (strapi: Core.Strapi) => {
   strapi.ai.mcp.registerTool({
@@ -24,7 +25,12 @@ export const register = (strapi: Core.Strapi) => {
       policies: [{ action: getActionId('read') }],
     },
     
-    createHandler: (strapi) => async ({ args }) => {
+    createHandler: (strapi, context) => async ({ args }) => {
+      // Skill instructions are gated on skill.read everywhere else (list_skills, load_skill).
+      if (args.type === 'skill' && !canUse(context, 'skill.read')) {
+        throw new Error('Reading a skill needs the "List and load skills" permission (skill.read) on this token.');
+      }
+
       const uid = getUid(args.type as any);
       
       // Match the documentId, plus the slug (or a skill's name) on types that have one.

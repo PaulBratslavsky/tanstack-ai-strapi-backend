@@ -1,5 +1,5 @@
 import type { Core } from '@strapi/strapi';
-import { isArchivedRecord, withActiveRecords } from './archive';
+import { isArchivedRecord, isHiddenFromSearch, withActiveRecords } from './archive';
 import { RESOURCE_TEXT_FIELDS } from './resource';
 import { searchWithHybrid, similarNoteHits } from './hybrid-recall';
 
@@ -262,7 +262,7 @@ const brain = ({ strapi }: { strapi: Core.Strapi }) => ({
         }
 
         for (const entity of entities) {
-          if (isArchivedRecord(type, entity)) continue;
+          if (isHiddenFromSearch(type, entity)) continue;
 
           // Apply tag filter in JS for DB-agnostic compatibility
           if (tag && (type === 'note' || type === 'resource')) {
